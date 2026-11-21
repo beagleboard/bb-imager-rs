@@ -231,7 +231,7 @@ _check_common:
 	$(_CARGO_CHECK) --all-features --workspace --exclude bb-flasher-bcf --exclude bb-flasher \
 		--exclude bb-imager-gui --exclude bb-imager-cli --exclude bb-config --exclude bb-downloader \
 		--exclude bb-iced-widgets --exclude bb-imager-gui-ui --exclude bb-os-list-generator \
-		--exclude bb-imager-db --exclude bb-imager-persistence
+		--exclude bb-imager-db --exclude bb-imager-persistence --exclude bb-imager-tui-ui
 	$(_CARGO_CHECK) $(_CARGO_CHECK_NON_WORKSPACE_FLAGS) -p bb-flasher-bcf --features msp430,static
 # bb-flasher is not on crates.io yet, so semver-checks has no baseline for it.
 	$(_CARGO_CHECK) $(_CARGO_CHECK_NON_WORKSPACE_FLAGS) -p bb-flasher --features bcf,bcf_msp430,pb2_mspm0,dfu,static,mspm0_uart,mspm0_i2c,piped_image,sd
@@ -245,7 +245,10 @@ _check_gui_common:
 _check_gui: _check_gui_common
 	$(_CARGO_CHECK) --all-features -p bb-iced-widgets -p bb-imager-gui-ui -p bb-os-list-generator -p bb-imager-db -p bb-imager-persistence
 	$(_CARGO_CHECK) $(_CARGO_CHECK_NON_WORKSPACE_FLAGS) -p bb-imager-gui ${_RUST_ARGS_GUI} --features updater,zepto_i2c,pre-release
-	
+
+_check_tui: _check_gui_common
+	$(_CARGO_CHECK) --all-features -p bb-imager-tui-ui
+
 ## housekeeping: fmt-check: Check formatting of all crates.
 .PHONY: fmt-check
 fmt-check:
@@ -253,7 +256,7 @@ fmt-check:
 
 ## housekeeping: check: Run code quality checks.
 .PHONY: check
-check: fmt-check check-cli check-gui
+check: fmt-check check-cli check-gui check-tui
 
 ## housekeeping: check-cli: Run code quality checks on CLI.
 .PHONY: check-cli
@@ -262,6 +265,10 @@ check-cli: _check_common _check_cli
 ## housekeeping: check-gui: Run code quality checks on GUI.
 .PHONY: check-gui
 check-gui: _check_common _check_gui
+
+## housekeeping: check-tui: Run code quality checks on TUI.
+.PHONY: check-tui
+check-tui: _check_common _check_tui
 
 ## housekeeping: test: Run tests on workspace
 .PHONY: test
@@ -277,6 +284,11 @@ test-cli:
 .PHONY: test-gui
 test-gui:
 	$(MAKE) check-gui _CARGO_CHECK="${CARGO_PATH} test"
+
+## housekeeping: test-tui: Run tests on TUI.
+.PHONY: test-tui
+test-tui:
+	$(MAKE) check-tui _CARGO_CHECK="${CARGO_PATH} test"
 
 ## setup: setup-debian-deps: Install debian dependencies for building. For creating packages, also run setup-packaging-deps
 .PHONY: setup-debian-deps
@@ -339,7 +351,7 @@ endif
 	$(info Showing Diff)
 	git diff
 	@while [ -z "$$CONTINUE" ]; do \
-        	read -r -p "Create git commit and tag [y/N]: " CONTINUE; \
+		read -r -p "Create git commit and tag [y/N]: " CONTINUE; \
 	done ; \
 	[ $$CONTINUE = "y" ] || [ $$CONTINUE = "Y" ] || (echo "Aborting."; exit 1;)
 	git add Cargo.toml Cargo.lock bb-imager-gui/assets/packages/linux/flatpak/org.beagleboard.imagingutility.metainfo.xml docs/antora.yml \
@@ -603,25 +615,50 @@ docs-serve: docs
 preview-gui-review:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example review --features debug
 
+## preview: preview-tui-review: Preview TUI review page.
+.PHONY: preview-tui-review
+preview-tui-review:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example review
+
 ## preview: preview-gui-flash-fail: Preview GUI Flash Fail page.
 .PHONY: preview-gui-flash-fail
 preview-gui-flash-fail:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example flash-fail --features debug
+
+## preview: preview-tui-flash-fail: Preview TUI Flash Fail page.
+.PHONY: preview-tui-flash-fail
+preview-tui-flash-fail:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example flash-fail
 
 ## preview: preview-gui-flash-success: Preview GUI Flash Success page.
 .PHONY: preview-gui-flash-success
 preview-gui-flash-success:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example flash-success --features debug
 
+## preview: preview-tui-flash-success: Preview TUI Flash Success page.
+.PHONY: preview-tui-flash-success
+preview-tui-flash-success:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example flash-success
+
 ## preview: preview-gui-flash-cancel: Preview GUI Flash Cancel page.
 .PHONY: preview-gui-flash-cancel
 preview-gui-flash-cancel:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example flash-cancel --features debug
 
+## preview: preview-tui-flash-cancel: Preview TUI Flash Cancel page.
+.PHONY: preview-tui-flash-cancel
+preview-tui-flash-cancel:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example flash-cancel
+
 ## preview: preview-gui-flashing: Preview GUI Flashing progress page.
 .PHONY: preview-gui-flashing
 preview-gui-flashing:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example flashing --features debug
+
+## preview: preview-tui-flashing: Preview TUI Flashing progress page.
+.PHONY: preview-tui-flashing
+preview-tui-flashing:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example flashing
 
 ## preview: preview-gui-app-info: Preview GUI App options page.
 .PHONY: preview-gui-app-info
@@ -638,20 +675,45 @@ preview-gui-configuration-sysconfig:
 preview-gui-configuration-cloudinit:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example configuration-cloudinit --features debug
 
+## preview: preview-tui-configuration-sysconfig: Preview TUI Configuration page for sysconf images.
+.PHONY: preview-tui-configuration-sysconfig
+preview-tui-configuration-sysconfig:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example configuration-sysconfig
+
+## preview: preview-tui-configuration-cloudinit: Preview TUI Configuration page for cloud-init images.
+.PHONY: preview-tui-configuration-cloudinit
+preview-tui-configuration-cloudinit:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example configuration-cloudinit
+
 ## preview: preview-gui-board-selection: Preview GUI Board selection page.
 .PHONY: preview-gui-board-selection
 preview-gui-board-selection:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example board-selection --features debug
+
+## preview: preview-tui-board-selection: Preview TUI Board selection page.
+.PHONY: preview-tui-board-selection
+preview-tui-board-selection:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example board-selection
 
 ## preview: preview-gui-image-selection: Preview GUI OS image selection page.
 .PHONY: preview-gui-image-selection
 preview-gui-image-selection:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example image-selection --features debug
 
+## preview: preview-tui-image-selection: Preview TUI OS image selection page.
+.PHONY: preview-tui-image-selection
+preview-tui-image-selection:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example image-selection
+
 ## preview: preview-gui-destination-selection: Preview GUI Destination selection page.
 .PHONY: preview-gui-destination-selection
 preview-gui-destination-selection:
 	$(_DIOXUS_CLI) serve -p bb-imager-gui-ui --example destination-selection --features debug
+
+## preview: preview-tui-destination-selection: Preview TUI Destination selection page.
+.PHONY: preview-tui-destination-selection
+preview-tui-destination-selection:
+	$(CARGO_PATH) run -p bb-imager-tui-ui --example destination-selection
 
 ## preview: preview-gui-sandbox-notice: Preview GUI sandbox notice page.
 .PHONY: preview-gui-sandbox-notice
