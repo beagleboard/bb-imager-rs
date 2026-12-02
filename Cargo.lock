@@ -280,7 +280,7 @@ name = "bb-config"
 version = "0.4.0"
 dependencies = [
  "const-hex",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "rusqlite",
  "serde",
  "serde_json",
@@ -455,7 +455,7 @@ name = "bb-imager-db"
 version = "1.0.22"
 dependencies = [
  "bb-config",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "rusqlite",
  "serde_json",
  "tempfile",
@@ -479,7 +479,7 @@ dependencies = [
  "directories",
  "embed-resource",
  "iced",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "notify-rust",
  "rfd",
  "semver",
@@ -518,7 +518,7 @@ dependencies = [
  "anyhow",
  "bb-config",
  "const-hex",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "reqwest",
  "serde",
  "serde_json",
