@@ -28,7 +28,7 @@ bb-helper = { path = "../bb-helper", features = ["file_stream", "cancel", "reade
 semver = "1.0.28"
 anyhow = "1.0"
 tokio-util = { version = "0.7", features = ["rt"] }
-jiff = "0.2"
+jiff = "1.0"
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 bb-imager-gui-ui = { path = "../bb-imager-gui-ui" }
 bb-imager-db = { path = "../bb-imager-db" }
