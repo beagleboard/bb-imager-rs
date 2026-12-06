@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "bb-iced-widgets"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "iced_aw",
  "iced_widget",
@@ -434,7 +434,7 @@ dependencies = [
 
 [[package]]
 name = "bb-imager-cli"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "bb-flasher",
  "bb-flasher-sd",
@@ -452,7 +452,7 @@ dependencies = [
 
 [[package]]
 name = "bb-imager-db"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "bb-config",
  "jiff 0.2.46",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "bb-imager-gui"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "anyhow",
  "ashpd",
@@ -497,7 +497,7 @@ dependencies = [
 
 [[package]]
 name = "bb-imager-gui-ui"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "bb-config",
  "bb-downloader",
@@ -513,7 +513,7 @@ dependencies = [
 
 [[package]]
 name = "bb-os-list-generator"
-version = "1.0.22"
+version = "1.0.23"
 dependencies = [
  "anyhow",
  "bb-config",
