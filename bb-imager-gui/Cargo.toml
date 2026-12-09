@@ -67,7 +67,7 @@ notify-rust = ["dep:notify-rust"]
 debug = ["iced/hot"]
 
 [package.metadata.packager]
-icons = ["assets/icons/icon.*"]
+icons = ["assets/icons/icon.*", "../bb-imager-gui-ui/assets/icons/icon.png"]
 category = "DeveloperTool"
 identifier = "org.beagleboard.imagingutility"
 out_dir = "dist"
