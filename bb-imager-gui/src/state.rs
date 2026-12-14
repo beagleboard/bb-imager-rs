@@ -606,21 +606,7 @@ impl FlashingState {
             _ => {}
         }
 
-        self.state.destinations[id].1 = progress_from(u);
-    }
-}
-
-/// Both types are foreign to this crate, so this cannot be a `From` impl.
-const fn progress_from(
-    value: bb_flasher::DownloadFlashingStatus,
-) -> bb_imager_gui_ui::flashing::Progress {
-    use bb_imager_gui_ui::flashing::Progress;
-
-    match value {
-        bb_flasher::DownloadFlashingStatus::Preparing => Progress::Preparing,
-        bb_flasher::DownloadFlashingStatus::Writing(x) => Progress::Writing(x),
-        bb_flasher::DownloadFlashingStatus::Verifying => Progress::Verifying,
-        bb_flasher::DownloadFlashingStatus::Customizing => Progress::Customizing,
+        self.state.destinations[id].1 = u;
     }
 }
 

@@ -12,7 +12,7 @@ iced = { version = "0.14", default-features = false, features = ["image-without-
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 url = "2.5"
 bb-config = { path = "../bb-config" }
-bb-helper = { path = "../bb-helper", default-features = false, features = ["fmt"] }
+bb-helper = { path = "../bb-helper", default-features = false, features = ["fmt", "status"] }
 iced_aw = { version = "0.14.1", default-features = false, features = ["spinner"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 
