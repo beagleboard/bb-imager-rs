@@ -1,30 +1,16 @@
 use std::cmp::Ordering;
 use std::time::{Duration, Instant};
 
+use bb_helper::status::Status;
 use iced::{Element, widget};
 
 use crate::helpers::{SidebarEntry, VIEW_COL_PADDING, page_type2};
 use crate::{Message, constants};
 
-/// How far along the flash is.
-///
-/// Mirrors the flasher's own status enum; the host converts.
-///
-/// Ordered by how far along it is: variants in declaration order, then the
-/// fraction written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, PartialOrd)]
-pub enum Progress {
-    #[default]
-    Preparing,
-    Writing(f32),
-    Verifying,
-    Customizing,
-}
-
 #[derive(Debug)]
 pub struct State {
     /// Each destination's label and how far along its flash is.
-    pub destinations: Box<[(Box<str>, Progress)]>,
+    pub destinations: Box<[(Box<str>, Status)]>,
     /// Stamped by the host on the first byte-moving update; the ETA is
     /// extrapolated from how long has elapsed since.
     pub start_timestamp: Option<Instant>,
@@ -78,21 +64,21 @@ fn progress_view(state: &State, scroll_id: widget::Id) -> Element<'_, Message> {
 }
 
 /// One destination's label, current phase and progress bar.
-fn progress_row(dest: &str, progress: Progress) -> Element<'_, Message> {
+fn progress_row(dest: &str, progress: Status) -> Element<'_, Message> {
     let (progress_label, progress_bar) = match progress {
-        Progress::Preparing => (
+        Status::Preparing => (
             widget::text("Preparing..."),
             widget::progress_bar(0.0..=1.0, 0.0),
         ),
-        Progress::Writing(f) => (
+        Status::Writing(f) => (
             widget::text(format!("Writing... ({}%)", (f * 100.0) as u8)),
             widget::progress_bar(0.0..=1.0, f),
         ),
-        Progress::Verifying => (
+        Status::Verifying => (
             widget::text("Verifying..."),
             widget::progress_bar(0.0..=1.0, 0.99),
         ),
-        Progress::Customizing => (
+        Status::Customizing => (
             widget::text("Customizing..."),
             widget::progress_bar(0.0..=1.0, 0.99),
         ),
@@ -110,7 +96,7 @@ fn progress_row(dest: &str, progress: Progress) -> Element<'_, Message> {
 /// Estimate the remaining time for the whole run. Every destination shares
 /// `elapsed`, so the least-progressed one is also the slowest.
 fn time_remaining(
-    destinations: &[(Box<str>, Progress)],
+    destinations: &[(Box<str>, Status)],
     elapsed: Option<Duration>,
 ) -> Option<Duration> {
     destinations
@@ -123,11 +109,11 @@ fn time_remaining(
 
 /// Estimate one destination's remaining flashing time from its `progress` and
 /// how much time has `elapsed` since the first progress update.
-fn time_remaining_from(progress: Progress, elapsed: Option<Duration>) -> Option<Duration> {
+fn time_remaining_from(progress: Status, elapsed: Option<Duration>) -> Option<Duration> {
     const THRESHOLD: f32 = 0.02;
 
     match progress {
-        Progress::Writing(x) => {
+        Status::Writing(x) => {
             if x < THRESHOLD {
                 None
             } else {
@@ -137,7 +123,7 @@ fn time_remaining_from(progress: Progress, elapsed: Option<Duration>) -> Option<
                 Some(t.mul_f32(scale))
             }
         }
-        Progress::Customizing => Some(Duration::from_secs(1)),
+        Status::Customizing => Some(Duration::from_secs(1)),
         _ => None,
     }
 }
@@ -160,12 +146,12 @@ mod tests {
     fn eta_scales_linearly_with_remaining_fraction() {
         // At 50% after 10s, the remaining half should take another ~10s.
         assert_eq!(
-            time_remaining_from(Progress::Writing(0.5), Some(Duration::from_secs(10))),
+            time_remaining_from(Status::Writing(0.5), Some(Duration::from_secs(10))),
             Some(Duration::from_secs(10))
         );
         // At 25% after 10s, the remaining 75% extrapolates to 30s.
         assert_eq!(
-            time_remaining_from(Progress::Writing(0.25), Some(Duration::from_secs(10))),
+            time_remaining_from(Status::Writing(0.25), Some(Duration::from_secs(10))),
             Some(Duration::from_secs(30))
         );
     }
@@ -174,7 +160,7 @@ mod tests {
     fn eta_suppressed_below_threshold() {
         // Below 2% the estimate is too noisy, so no ETA is reported.
         assert_eq!(
-            time_remaining_from(Progress::Writing(0.01), Some(Duration::from_secs(10))),
+            time_remaining_from(Status::Writing(0.01), Some(Duration::from_secs(10))),
             None
         );
     }
@@ -182,14 +168,14 @@ mod tests {
     #[test]
     fn eta_requires_a_start_timestamp() {
         // Past the threshold but with no elapsed time recorded yet.
-        assert_eq!(time_remaining_from(Progress::Writing(0.5), None), None);
+        assert_eq!(time_remaining_from(Status::Writing(0.5), None), None);
     }
 
     #[test]
     fn eta_clamps_progress_above_one() {
         // A progress value >1.0 clamps to 1.0, yielding a zero remainder.
         assert_eq!(
-            time_remaining_from(Progress::Writing(1.5), Some(Duration::from_secs(10))),
+            time_remaining_from(Status::Writing(1.5), Some(Duration::from_secs(10))),
             Some(Duration::ZERO)
         );
     }
@@ -197,7 +183,7 @@ mod tests {
     #[test]
     fn customizing_reports_fixed_estimate() {
         assert_eq!(
-            time_remaining_from(Progress::Customizing, None),
+            time_remaining_from(Status::Customizing, None),
             Some(Duration::from_secs(1))
         );
     }
@@ -205,8 +191,8 @@ mod tests {
     #[test]
     fn eta_follows_slowest_destination() {
         let dests = [
-            ("A".into(), Progress::Writing(0.5)),
-            ("B".into(), Progress::Writing(0.25)),
+            ("A".into(), Status::Writing(0.5)),
+            ("B".into(), Status::Writing(0.25)),
         ];
         assert_eq!(
             time_remaining(&dests, Some(Duration::from_secs(10))),
@@ -218,8 +204,8 @@ mod tests {
     fn eta_waits_for_every_destination() {
         // One destination still preparing means the run has no estimate yet.
         let dests = [
-            ("A".into(), Progress::Writing(0.5)),
-            ("B".into(), Progress::Preparing),
+            ("A".into(), Status::Writing(0.5)),
+            ("B".into(), Status::Preparing),
         ];
         assert_eq!(time_remaining(&dests, Some(Duration::from_secs(10))), None);
     }
@@ -228,8 +214,8 @@ mod tests {
     fn eta_ignores_destinations_further_along() {
         // Verifying has no estimate of its own; the one still writing decides.
         let dests = [
-            ("A".into(), Progress::Writing(0.5)),
-            ("B".into(), Progress::Verifying),
+            ("A".into(), Status::Writing(0.5)),
+            ("B".into(), Status::Verifying),
         ];
         assert_eq!(
             time_remaining(&dests, Some(Duration::from_secs(10))),
@@ -240,11 +226,11 @@ mod tests {
     #[test]
     fn non_progress_states_have_no_eta() {
         assert_eq!(
-            time_remaining_from(Progress::Preparing, Some(Duration::from_secs(5))),
+            time_remaining_from(Status::Preparing, Some(Duration::from_secs(5))),
             None
         );
         assert_eq!(
-            time_remaining_from(Progress::Verifying, Some(Duration::from_secs(5))),
+            time_remaining_from(Status::Verifying, Some(Duration::from_secs(5))),
             None
         );
     }

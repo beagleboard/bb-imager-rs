@@ -1,5 +1,6 @@
 use std::time::{Duration, Instant};
 
+use bb_helper::status::Status;
 use bb_imager_gui_ui::flashing;
 
 /// The page's own messages are folded into [`Message::Ui`]; the ticks driving
@@ -51,19 +52,19 @@ impl State {
             *step = (*step + 0.02) % 4.0;
 
             *progress = match *step {
-                s if s < 1.0 => flashing::Progress::Preparing,
-                s if s < 2.0 => flashing::Progress::Writing(s - 1.0),
-                s if s < 3.0 => flashing::Progress::Verifying,
-                _ => flashing::Progress::Customizing,
+                s if s < 1.0 => Status::Preparing,
+                s if s < 2.0 => Status::Writing(s - 1.0),
+                s if s < 3.0 => Status::Verifying,
+                _ => Status::Customizing,
             };
         }
 
         // The host stamps this on the first byte-moving update; mimic that so
         // the ETA has an elapsed time to extrapolate from.
         let progresses = || self.inner.destinations.iter().map(|(_, p)| p);
-        if progresses().any(|p| matches!(p, flashing::Progress::Writing(_))) {
+        if progresses().any(|p| matches!(p, Status::Writing(_))) {
             self.inner.start_timestamp.get_or_insert_with(Instant::now);
-        } else if progresses().all(|p| matches!(p, flashing::Progress::Preparing)) {
+        } else if progresses().all(|p| matches!(p, Status::Preparing)) {
             self.inner.start_timestamp = None;
         }
     }

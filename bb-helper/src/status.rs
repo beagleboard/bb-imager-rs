@@ -3,9 +3,10 @@
 use std::sync::mpsc::SyncSender;
 
 /// Flashing status.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
 pub enum Status {
     /// Preparing the destination for flashing.
+    #[default]
     Preparing,
     /// The image is being written. Progress is in `0.0..=1.0`.
     Writing(f32),
