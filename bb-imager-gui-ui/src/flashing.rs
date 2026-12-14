@@ -104,28 +104,7 @@ fn time_remaining(
         .map(|(_, progress)| *progress)
         // `Progress` holds an `f32`, so no `Ord` for `min`; only NaN is unordered.
         .min_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal))
-        .and_then(|least| time_remaining_from(least, elapsed))
-}
-
-/// Estimate one destination's remaining flashing time from its `progress` and
-/// how much time has `elapsed` since the first progress update.
-fn time_remaining_from(progress: Status, elapsed: Option<Duration>) -> Option<Duration> {
-    const THRESHOLD: f32 = 0.02;
-
-    match progress {
-        Status::Writing(x) => {
-            if x < THRESHOLD {
-                None
-            } else {
-                let t = elapsed?;
-                let x = x.clamp(0.0, 1.0);
-                let scale = (1.0 - x) / x;
-                Some(t.mul_f32(scale))
-            }
-        }
-        Status::Customizing => Some(Duration::from_secs(1)),
-        _ => None,
-    }
+        .and_then(|least| least.time_remaining(elapsed))
 }
 
 fn pretty_duration(d: Duration) -> String {
@@ -141,52 +120,6 @@ fn pretty_duration(d: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn eta_scales_linearly_with_remaining_fraction() {
-        // At 50% after 10s, the remaining half should take another ~10s.
-        assert_eq!(
-            time_remaining_from(Status::Writing(0.5), Some(Duration::from_secs(10))),
-            Some(Duration::from_secs(10))
-        );
-        // At 25% after 10s, the remaining 75% extrapolates to 30s.
-        assert_eq!(
-            time_remaining_from(Status::Writing(0.25), Some(Duration::from_secs(10))),
-            Some(Duration::from_secs(30))
-        );
-    }
-
-    #[test]
-    fn eta_suppressed_below_threshold() {
-        // Below 2% the estimate is too noisy, so no ETA is reported.
-        assert_eq!(
-            time_remaining_from(Status::Writing(0.01), Some(Duration::from_secs(10))),
-            None
-        );
-    }
-
-    #[test]
-    fn eta_requires_a_start_timestamp() {
-        // Past the threshold but with no elapsed time recorded yet.
-        assert_eq!(time_remaining_from(Status::Writing(0.5), None), None);
-    }
-
-    #[test]
-    fn eta_clamps_progress_above_one() {
-        // A progress value >1.0 clamps to 1.0, yielding a zero remainder.
-        assert_eq!(
-            time_remaining_from(Status::Writing(1.5), Some(Duration::from_secs(10))),
-            Some(Duration::ZERO)
-        );
-    }
-
-    #[test]
-    fn customizing_reports_fixed_estimate() {
-        assert_eq!(
-            time_remaining_from(Status::Customizing, None),
-            Some(Duration::from_secs(1))
-        );
-    }
 
     #[test]
     fn eta_follows_slowest_destination() {
@@ -220,18 +153,6 @@ mod tests {
         assert_eq!(
             time_remaining(&dests, Some(Duration::from_secs(10))),
             Some(Duration::from_secs(10))
-        );
-    }
-
-    #[test]
-    fn non_progress_states_have_no_eta() {
-        assert_eq!(
-            time_remaining_from(Status::Preparing, Some(Duration::from_secs(5))),
-            None
-        );
-        assert_eq!(
-            time_remaining_from(Status::Verifying, Some(Duration::from_secs(5))),
-            None
         );
     }
 
