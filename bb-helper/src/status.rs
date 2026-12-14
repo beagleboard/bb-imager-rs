@@ -1,6 +1,6 @@
 //! Progress reported by the flashers.
 
-use std::sync::mpsc::SyncSender;
+use std::{sync::mpsc::SyncSender, time::Duration};
 
 /// Flashing status.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
@@ -14,6 +14,32 @@ pub enum Status {
     Verifying,
     /// Applying post-install customization.
     Customizing,
+}
+
+impl Status {
+    /// Estimate the remaining flashing time from this status and how much time has
+    /// `elapsed` since the first progress update.
+    ///
+    /// Only [`Status::Writing`] past 2% (with `elapsed` known) and [`Status::Customizing`]
+    /// have an estimate.
+    pub fn time_remaining(self, elapsed: Option<Duration>) -> Option<Duration> {
+        const THRESHOLD: f32 = 0.02;
+
+        match self {
+            Status::Writing(x) => {
+                if x < THRESHOLD {
+                    None
+                } else {
+                    let t = elapsed?;
+                    let x = x.clamp(0.0, 1.0);
+                    let scale = (1.0 - x) / x;
+                    Some(t.mul_f32(scale))
+                }
+            }
+            Status::Customizing => Some(Duration::from_secs(1)),
+            _ => None,
+        }
+    }
 }
 
 /// Report `msg` on `chan` without blocking.
