@@ -1,6 +1,6 @@
 //! Progress reported by the flashers.
 
-use std::{sync::mpsc::SyncSender, time::Duration};
+use std::{cmp::Ordering, sync::mpsc::SyncSender, time::Duration};
 
 /// Flashing status.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
@@ -50,4 +50,18 @@ pub fn send(chan: Option<&SyncSender<Status>>, msg: Status) {
     if let Some(c) = chan {
         let _ = c.try_send(msg);
     }
+}
+
+/// Estimate the remaining time for the whole run. Every destination shares
+/// `elapsed`, so the least-progressed one is also the slowest.
+pub fn time_remaining(
+    destinations: &[(Box<str>, Status)],
+    elapsed: Option<Duration>,
+) -> Option<Duration> {
+    destinations
+        .iter()
+        .map(|(_, progress)| *progress)
+        // `Progress` holds an `f32`, so no `Ord` for `min`; only NaN is unordered.
+        .min_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal))
+        .and_then(|least| least.time_remaining(elapsed))
 }

@@ -1,7 +1,6 @@
-use std::cmp::Ordering;
 use std::time::{Duration, Instant};
 
-use bb_helper::status::Status;
+use bb_helper::status::{Status, time_remaining};
 use iced::{Element, widget};
 
 use crate::helpers::{SidebarEntry, VIEW_COL_PADDING, page_type2};
@@ -93,20 +92,6 @@ fn progress_row(dest: &str, progress: Status) -> Element<'_, Message> {
     .into()
 }
 
-/// Estimate the remaining time for the whole run. Every destination shares
-/// `elapsed`, so the least-progressed one is also the slowest.
-fn time_remaining(
-    destinations: &[(Box<str>, Status)],
-    elapsed: Option<Duration>,
-) -> Option<Duration> {
-    destinations
-        .iter()
-        .map(|(_, progress)| *progress)
-        // `Progress` holds an `f32`, so no `Ord` for `min`; only NaN is unordered.
-        .min_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal))
-        .and_then(|least| least.time_remaining(elapsed))
-}
-
 fn pretty_duration(d: Duration) -> String {
     let secs = d.as_secs();
 
@@ -120,41 +105,6 @@ fn pretty_duration(d: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn eta_follows_slowest_destination() {
-        let dests = [
-            ("A".into(), Status::Writing(0.5)),
-            ("B".into(), Status::Writing(0.25)),
-        ];
-        assert_eq!(
-            time_remaining(&dests, Some(Duration::from_secs(10))),
-            Some(Duration::from_secs(30))
-        );
-    }
-
-    #[test]
-    fn eta_waits_for_every_destination() {
-        // One destination still preparing means the run has no estimate yet.
-        let dests = [
-            ("A".into(), Status::Writing(0.5)),
-            ("B".into(), Status::Preparing),
-        ];
-        assert_eq!(time_remaining(&dests, Some(Duration::from_secs(10))), None);
-    }
-
-    #[test]
-    fn eta_ignores_destinations_further_along() {
-        // Verifying has no estimate of its own; the one still writing decides.
-        let dests = [
-            ("A".into(), Status::Writing(0.5)),
-            ("B".into(), Status::Verifying),
-        ];
-        assert_eq!(
-            time_remaining(&dests, Some(Duration::from_secs(10))),
-            Some(Duration::from_secs(10))
-        );
-    }
 
     #[test]
     fn pretty_duration_formats_minutes_and_seconds() {
