@@ -476,6 +476,7 @@ dependencies = [
  "bb-iced-widgets",
  "bb-imager-db",
  "bb-imager-gui-ui",
+ "bb-imager-persistence",
  "directories",
  "embed-resource",
  "iced",
@@ -509,6 +510,15 @@ dependencies = [
  "serde_json",
  "tempfile",
  "url",
+]
+
+[[package]]
+name = "bb-imager-persistence"
+version = "1.0.23"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]

@@ -15,7 +15,6 @@ mod constants;
 mod helpers;
 mod img;
 mod message;
-mod persistance;
 mod state;
 mod ui;
 mod updater;
@@ -143,7 +142,9 @@ impl BBImager {
     }
 
     fn new() -> (Self, Task<BBImagerMessage>) {
-        let app_config = persistance::GuiConfiguration::load()
+        let app_config = helpers::config_path()
+            .ok_or(std::io::ErrorKind::NotFound.into())
+            .and_then(|p| bb_imager_persistence::GuiConfiguration::load(&p))
             .inspect_err(|e| {
                 // A missing file is just a first run.
                 if e.kind() != std::io::ErrorKind::NotFound {
@@ -627,7 +628,7 @@ impl BBImager {
                 let task = {
                     let config = inner.common.app_config.clone();
                     Task::future(blocking_future(move || {
-                        if let Err(e) = config.save() {
+                        if let Err(e) = config.save(&helpers::config_path().unwrap()) {
                             tracing::error!("Failed to save config: {e}");
                         }
                         BBImagerMessage::Null

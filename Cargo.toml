@@ -19,6 +19,7 @@ members = [
         "bb-os-list-generator",
         "bb-imager-gui-ui",
         "bb-imager-db",
+        "bb-imager-persistence",
 ]
 
 # Shipped packages: opt in with `make ... CARGO_PROFILE=dist`. `release` keeps Rust's defaults so
