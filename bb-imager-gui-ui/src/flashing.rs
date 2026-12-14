@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use bb_helper::status::{Status, time_remaining};
 use iced::{Element, widget};
@@ -33,7 +33,7 @@ fn progress_view(state: &State, scroll_id: widget::Id) -> Element<'_, Message> {
         &state.destinations,
         state.start_timestamp.map(|t| t.elapsed()),
     ) {
-        Some(x) => widget::span::<'_, (), _>(pretty_duration(x)),
+        Some(x) => widget::span::<'_, (), _>(bb_helper::fmt::pretty_duration(x)),
         None => widget::span("Calculating"),
     };
 
@@ -90,27 +90,4 @@ fn progress_row(dest: &str, progress: Status) -> Element<'_, Message> {
     ]
     .spacing(8)
     .into()
-}
-
-fn pretty_duration(d: Duration) -> String {
-    let secs = d.as_secs();
-
-    if secs >= 60 {
-        format!("{}:{:02}", secs / 60, secs % 60)
-    } else {
-        format!("{}s", secs)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pretty_duration_formats_minutes_and_seconds() {
-        assert_eq!(pretty_duration(Duration::from_secs(0)), "0s");
-        assert_eq!(pretty_duration(Duration::from_secs(45)), "45s");
-        assert_eq!(pretty_duration(Duration::from_secs(60)), "1:00");
-        assert_eq!(pretty_duration(Duration::from_secs(125)), "2:05");
-    }
 }

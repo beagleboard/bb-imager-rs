@@ -19,3 +19,13 @@ pub fn pretty_bytes(bytes: u64) -> Box<str> {
         format!("{:.2} {}", size, UNITS[unit]).into()
     }
 }
+
+pub fn pretty_duration(d: std::time::Duration) -> String {
+    let secs = d.as_secs();
+
+    if secs >= 60 {
+        format!("{}:{:02}", secs / 60, secs % 60)
+    } else {
+        format!("{}s", secs)
+    }
+}
