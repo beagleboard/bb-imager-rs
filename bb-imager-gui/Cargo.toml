@@ -32,6 +32,7 @@ jiff = "0.2"
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 bb-imager-gui-ui = { path = "../bb-imager-gui-ui" }
 bb-imager-db = { path = "../bb-imager-db" }
+bb-imager-persistence = { path = "../bb-imager-persistence" }
 
 [dev-dependencies]
 tempfile = "3.27"

@@ -1,5 +1,5 @@
 use super::*;
-use crate::persistance::{
+use bb_imager_persistence::{
     GuiConfiguration, SdCustomizationUser, SdCustomizationWifi, SdSysconfCustomization,
 };
 
@@ -430,4 +430,23 @@ fn timezones_sorted() {
 fn timezone_rejects_unknown_names() {
     assert_eq!(timezone("Bogus/Zone"), None);
     assert_eq!(timezone(""), None);
+}
+
+#[cfg(feature = "sd")]
+#[test]
+fn sd_customization_converts_to_flasher_configs_without_panicking() {
+    let base = SdSysconfCustomization {
+        hostname: Some("beagle".into()),
+        user: Some(SdCustomizationUser {
+            username: "beagle".into(),
+            password: "pw".into(),
+        }),
+        wifi: Some(SdCustomizationWifi {
+            ssid: "net".into(),
+            password: "pw".into(),
+        }),
+        ..Default::default()
+    };
+    let _ = FlashingCustomization::LinuxSdSysconfig(base.clone()).sd_customization();
+    let _ = FlashingCustomization::LinuxSdCloudInit(base).sd_customization();
 }

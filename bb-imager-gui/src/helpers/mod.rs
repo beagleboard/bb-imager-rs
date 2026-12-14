@@ -565,8 +565,8 @@ pub(crate) const fn flasher_supported(flasher: config::Flasher) -> bool {
 #[derive(Clone, Debug)]
 pub(crate) enum FlashingCustomization {
     NoneSd,
-    LinuxSdSysconfig(crate::persistance::SdSysconfCustomization),
-    LinuxSdCloudInit(crate::persistance::SdSysconfCustomization),
+    LinuxSdSysconfig(bb_imager_persistence::SdSysconfCustomization),
+    LinuxSdCloudInit(bb_imager_persistence::SdSysconfCustomization),
     Bcf,
     Msp430,
     Zepto,
@@ -576,7 +576,7 @@ impl FlashingCustomization {
     pub(crate) fn new(
         flasher: config::Flasher,
         img: &BoardImage,
-        app_config: &crate::persistance::GuiConfiguration,
+        app_config: &bb_imager_persistence::GuiConfiguration,
     ) -> Self {
         match flasher {
             config::Flasher::SdCard | config::Flasher::SdCardNoBootloader
@@ -619,8 +619,35 @@ impl FlashingCustomization {
     #[cfg(feature = "sd")]
     fn sd_customization(self) -> bb_flasher::sd::FlashingSdLinuxConfig {
         match self {
-            FlashingCustomization::LinuxSdSysconfig(c) => c.sysconfig(),
-            FlashingCustomization::LinuxSdCloudInit(c) => c.cloudinit(),
+            FlashingCustomization::LinuxSdSysconfig(c) => {
+                bb_flasher::sd::FlashingSdLinuxConfig::sysconfig(
+                    c.hostname.as_deref(),
+                    c.timezone.as_deref(),
+                    c.keymap.as_deref(),
+                    c.user
+                        .as_ref()
+                        .map(|x| (x.username.as_ref(), x.password.as_ref())),
+                    c.wifi
+                        .as_ref()
+                        .map(|x| (x.ssid.as_ref(), x.password.as_ref())),
+                    c.ssh.as_deref(),
+                    c.usb_enable_dhcp,
+                )
+            }
+            FlashingCustomization::LinuxSdCloudInit(c) => {
+                bb_flasher::sd::FlashingSdLinuxConfig::cloud_init(
+                    c.hostname.as_deref(),
+                    c.timezone.as_deref(),
+                    c.keymap.as_deref(),
+                    c.user
+                        .as_ref()
+                        .map(|x| (x.username.as_ref(), x.password.as_ref())),
+                    c.wifi
+                        .as_ref()
+                        .map(|x| (x.ssid.as_ref(), x.password.as_ref())),
+                    c.ssh.as_deref(),
+                )
+            }
             FlashingCustomization::NoneSd => bb_flasher::sd::FlashingSdLinuxConfig::none(),
             FlashingCustomization::Bcf
             | FlashingCustomization::Msp430
@@ -629,14 +656,56 @@ impl FlashingCustomization {
     }
 }
 
+/// Persisted values back into the page's `&'static str` tables; unknown
+/// timezone/keymap names read as unset.
+fn cloud_init_page(
+    value: bb_imager_persistence::SdSysconfCustomization,
+) -> bb_imager_gui_ui::configuration::CloudInit {
+    bb_imager_gui_ui::configuration::CloudInit {
+        hostname: value.hostname,
+        timezone: value.timezone.as_deref().and_then(timezone),
+        keymap: value
+            .keymap
+            .as_deref()
+            .and_then(crate::constants::keymap_layout),
+        user: value.user.map(|u| (u.username, u.password)),
+        wifi: value.wifi.map(|w| (w.ssid, w.password)),
+        ssh: value.ssh.unwrap_or_default(),
+    }
+}
+
+fn cloud_init_persisted(
+    value: &bb_imager_gui_ui::configuration::CloudInit,
+) -> bb_imager_persistence::SdSysconfCustomization {
+    bb_imager_persistence::SdSysconfCustomization {
+        hostname: value.hostname.clone(),
+        timezone: value.timezone.map(Into::into),
+        keymap: value.keymap.map(Into::into),
+        user: value.user.clone().map(|(username, password)| {
+            bb_imager_persistence::SdCustomizationUser { username, password }
+        }),
+        wifi: value
+            .wifi
+            .clone()
+            .map(|(ssid, password)| bb_imager_persistence::SdCustomizationWifi { ssid, password }),
+        // An unset SSH key is the empty string in the page, but absent here.
+        ssh: (!value.ssh.is_empty()).then(|| value.ssh.clone()),
+        // Cloud-init has no USB DHCP toggle, so that field keeps the platform default.
+        ..Default::default()
+    }
+}
+
 impl From<&bb_imager_gui_ui::configuration::Customization> for FlashingCustomization {
     fn from(value: &bb_imager_gui_ui::configuration::Customization) -> Self {
         match value {
             bb_imager_gui_ui::configuration::Customization::SysConfig(x) => {
-                Self::LinuxSdSysconfig(x.into())
+                Self::LinuxSdSysconfig(bb_imager_persistence::SdSysconfCustomization {
+                    usb_enable_dhcp: Some(x.usb_enable_dhcp),
+                    ..cloud_init_persisted(&x.common)
+                })
             }
             bb_imager_gui_ui::configuration::Customization::CloudInit(x) => {
-                Self::LinuxSdCloudInit(x.into())
+                Self::LinuxSdCloudInit(cloud_init_persisted(x))
             }
         }
     }
@@ -645,8 +714,13 @@ impl From<&bb_imager_gui_ui::configuration::Customization> for FlashingCustomiza
 impl From<FlashingCustomization> for bb_imager_gui_ui::configuration::Customization {
     fn from(value: FlashingCustomization) -> Self {
         match value {
-            FlashingCustomization::LinuxSdSysconfig(x) => Self::SysConfig(x.into()),
-            FlashingCustomization::LinuxSdCloudInit(x) => Self::CloudInit(x.into()),
+            FlashingCustomization::LinuxSdSysconfig(x) => {
+                Self::SysConfig(bb_imager_gui_ui::configuration::SysConfig {
+                    usb_enable_dhcp: x.usb_enable_dhcp.unwrap_or_default(),
+                    common: cloud_init_page(x),
+                })
+            }
+            FlashingCustomization::LinuxSdCloudInit(x) => Self::CloudInit(cloud_init_page(x)),
             // [`no_customization`] answers `Some` for these, so the Customize
             // page is skipped entirely and never has to render them.
             FlashingCustomization::NoneSd
@@ -711,6 +785,10 @@ pub(crate) fn project_dirs() -> Option<directories::ProjectDirs> {
         crate::constants::PACKAGE_QUALIFIER.1,
         crate::constants::PACKAGE_QUALIFIER.2,
     )
+}
+
+pub(crate) fn config_path() -> Option<PathBuf> {
+    Some(project_dirs()?.config_local_dir().join("config.json"))
 }
 
 pub(crate) fn log_file_path() -> PathBuf {
@@ -836,7 +914,7 @@ pub(crate) fn fetch_remote_subitems(
 }
 
 pub(crate) fn sd_modifications_common(
-    x: &crate::persistance::SdSysconfCustomization,
+    x: &bb_imager_persistence::SdSysconfCustomization,
 ) -> Vec<&'static str> {
     let mut ans = Vec::with_capacity(6);
 

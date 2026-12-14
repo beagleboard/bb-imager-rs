@@ -17,12 +17,12 @@ use crate::{
     BBImager, constants,
     helpers::{self, blocking_future},
     message::BBImagerMessage,
-    persistance, updater,
+    updater,
 };
 
 #[derive(Debug)]
 pub(crate) struct BBImagerCommon {
-    pub(crate) app_config: persistance::GuiConfiguration,
+    pub(crate) app_config: bb_imager_persistence::GuiConfiguration,
     pub(crate) downloader: bb_downloader::Downloader,
 
     pub(crate) img_handle_cache: bb_iced_widgets::cached_icon::Cache<std::sync::Arc<url::Url>>,
@@ -512,7 +512,7 @@ impl CustomizeState {
     pub(crate) fn save_app_config(&self) -> Task<BBImagerMessage> {
         let config = self.common.app_config.clone();
         Task::future(blocking_future(move || {
-            if let Err(e) = config.save() {
+            if let Err(e) = config.save(&helpers::config_path().unwrap()) {
                 tracing::error!("Failed to save config: {e}");
             }
             BBImagerMessage::Null

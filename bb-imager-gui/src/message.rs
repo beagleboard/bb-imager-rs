@@ -414,13 +414,13 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
             BBImager::Customize(inner) => {
                 // Reset through the persisted defaults, so platform-specific
                 // ones (USB DHCP on macOS) survive.
-                let default = crate::persistance::SdSysconfCustomization::default();
+                let default = bb_imager_persistence::SdSysconfCustomization::default();
                 inner.state.customization = match inner.state.customization {
                     bb_imager_gui_ui::configuration::Customization::SysConfig(_) => {
-                        bb_imager_gui_ui::configuration::Customization::SysConfig(default.into())
+                        crate::helpers::FlashingCustomization::LinuxSdSysconfig(default).into()
                     }
                     bb_imager_gui_ui::configuration::Customization::CloudInit(_) => {
-                        bb_imager_gui_ui::configuration::Customization::CloudInit(default.into())
+                        crate::helpers::FlashingCustomization::LinuxSdCloudInit(default).into()
                     }
                 };
             }
