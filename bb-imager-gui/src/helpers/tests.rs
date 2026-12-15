@@ -4,13 +4,6 @@ use bb_imager_persistence::{
 };
 
 #[test]
-fn normalize_file_dest_strips_known_suffixes() {
-    assert_eq!(normalize_file_dest("os.zip"), "os");
-    assert_eq!(normalize_file_dest("os.img.xz"), "os.img");
-    assert_eq!(normalize_file_dest("plain.txt"), "plain.txt");
-}
-
-#[test]
 fn flasher_supported_matches_enabled_features() {
     // const fn whose arms are feature-gated; compare against cfg! so the
     // assertion holds under any feature set the suite is compiled with.

@@ -63,7 +63,7 @@ pub mod img;
 use std::path::Path;
 
 pub use common::*;
-pub use destination::Destination;
+pub use destination::{Destination, normalize_file_dest};
 // Empty when no flasher features are enabled.
 #[allow(unused_imports)]
 pub use flasher::*;
