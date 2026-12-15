@@ -1,14 +1,15 @@
 use std::io;
-use std::{path::PathBuf, sync::LazyLock};
+use std::sync::LazyLock;
 
-use crate::img::RemoteSource;
-use crate::{BBImagerMessage, PACKAGE_QUALIFIER};
+use crate::BBImagerMessage;
 use bb_config::config;
 #[cfg(feature = "sd")]
 use bb_flasher::img::OsArchive;
 use bb_flasher::img::OsImage;
 use bb_flasher::{BBFlasherTarget, Destination, DownloadFlashingStatus};
 use bb_helper::fmt::pretty_bytes;
+use bb_imager_core::img::Bmap;
+use bb_imager_core::img::RemoteSource;
 use std::sync::{Arc, mpsc};
 use url::Url;
 
@@ -292,9 +293,7 @@ pub(crate) async fn flash(
                     let image = db.os_image_by_id(id)?;
                     let img = RemoteSource::from_img(&image, downloader.clone(), flasher);
                     #[cfg(feature = "sd")]
-                    let bmap = image
-                        .bmap
-                        .map(|url| crate::img::Bmap::new(*url, downloader));
+                    let bmap = image.bmap.map(|url| Bmap::new(*url, downloader));
                     #[cfg(not(feature = "sd"))]
                     let bmap = None;
 
@@ -371,7 +370,7 @@ fn flash_inner(
     dst: Destination,
     flasher: config::Flasher,
     bootfs: Option<RemoteSource>,
-    bmap: Option<crate::img::Bmap>,
+    bmap: Option<Bmap>,
     chan: mpsc::SyncSender<DownloadFlashingStatus>,
     cancel_sync: bb_helper::cancel::CancellationToken,
 ) -> anyhow::Result<()> {
@@ -770,38 +769,6 @@ pub(crate) async fn show_notification(body: String) -> anyhow::Result<()> {
     };
 
     Err(anyhow::anyhow!("Failed to send notification"))
-}
-
-pub(crate) fn project_dirs() -> Option<directories::ProjectDirs> {
-    directories::ProjectDirs::from(
-        crate::constants::PACKAGE_QUALIFIER.0,
-        crate::constants::PACKAGE_QUALIFIER.1,
-        crate::constants::PACKAGE_QUALIFIER.2,
-    )
-}
-
-pub(crate) fn config_path() -> Option<PathBuf> {
-    Some(project_dirs()?.config_local_dir().join("config.json"))
-}
-
-pub(crate) fn log_file_path() -> PathBuf {
-    let dirs = project_dirs().unwrap();
-    dirs.cache_dir().with_file_name(format!(
-        "{}.{}.{}.log",
-        PACKAGE_QUALIFIER.0, PACKAGE_QUALIFIER.1, PACKAGE_QUALIFIER.2
-    ))
-}
-
-/// The session log, for the fail pages. On error, a line saying why it could not be read.
-pub(crate) async fn read_logs() -> Box<str> {
-    let path = log_file_path();
-    tokio::fs::read(&path).await.map_or_else(
-        |e| {
-            tracing::warn!("Failed to read logs at {}: {e}", path.display());
-            format!("Failed to read the log file {}: {e}", path.display()).into()
-        },
-        |x| String::from_utf8_lossy(&x).into(),
-    )
 }
 
 /// Return customization enum variant for cases where no customization is present

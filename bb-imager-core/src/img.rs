@@ -1,20 +1,18 @@
-use bb_flasher::img::{OsArchive, OsImage};
-use bb_helper::file_stream::ReaderFileStream;
 #[cfg(feature = "sd")]
+use bb_flasher::img::OsArchive;
+use bb_flasher::img::OsImage;
+use bb_helper::file_stream::ReaderFileStream;
 use std::sync::LazyLock;
 use std::{io, sync::Arc};
 use tokio_util::task::AbortOnDropHandle;
 
-#[cfg(feature = "sd")]
 type BmapFetch = Box<dyn FnOnce() -> Option<Box<str>> + Send>;
 
-#[cfg(feature = "sd")]
 #[derive(Debug, Clone)]
-pub(crate) struct Bmap(Arc<LazyLock<Option<Box<str>>, BmapFetch>>);
+pub struct Bmap(Arc<LazyLock<Option<Box<str>>, BmapFetch>>);
 
-#[cfg(feature = "sd")]
 impl Bmap {
-    pub(crate) fn new(url: url::Url, downloader: bb_downloader::Downloader) -> Self {
+    pub fn new(url: url::Url, downloader: bb_downloader::Downloader) -> Self {
         let rt = tokio::runtime::Handle::current();
         Self(Arc::new(LazyLock::new(Box::new(move || {
             rt.block_on(async move { downloader.download(url).await })
@@ -24,7 +22,7 @@ impl Bmap {
         }))))
     }
 
-    pub(crate) fn into_fn(self) -> impl FnOnce() -> io::Result<Box<str>> {
+    pub fn into_fn(self) -> impl FnOnce() -> io::Result<Box<str>> {
         move || {
             LazyLock::force(&self.0)
                 .clone()
@@ -34,7 +32,7 @@ impl Bmap {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) enum RemoteSource {
+pub enum RemoteSource {
     File {
         path: Arc<std::path::Path>,
         size: u64,
@@ -47,7 +45,7 @@ pub(crate) enum RemoteSource {
 }
 
 impl RemoteSource {
-    pub(crate) fn from_img(
+    pub fn from_img(
         img: &bb_imager_db::OsImage,
         downloader: bb_downloader::Downloader,
         flasher: bb_config::config::Flasher,
@@ -66,7 +64,7 @@ impl RemoteSource {
         )
     }
 
-    pub(crate) fn new(
+    pub fn new(
         url: url::Url,
         sha256: [u8; 32],
         size: u64,
@@ -84,10 +82,9 @@ impl RemoteSource {
         }
 
         tracing::info!("Remote image not found in cache. Downloading");
-        let (tx_stream, rx) = bb_helper::file_stream::file_stream(
-            crate::helpers::project_dirs().unwrap().cache_dir(),
-        )
-        .unwrap();
+        let (tx_stream, rx) =
+            bb_helper::file_stream::file_stream(crate::app::project_dirs().unwrap().cache_dir())
+                .unwrap();
 
         let t: tokio::task::JoinHandle<io::Result<()>> = rt.spawn(async move {
             downloader
@@ -110,7 +107,7 @@ impl RemoteSource {
     }
 
     #[cfg(feature = "sd")]
-    pub(crate) fn into_archive_fn(
+    pub fn into_archive_fn(
         self,
         tx: Option<std::sync::mpsc::SyncSender<f32>>,
     ) -> impl FnOnce() -> io::Result<OsArchive> {
@@ -120,7 +117,7 @@ impl RemoteSource {
         }
     }
 
-    pub(crate) fn into_image_fn(self) -> impl FnOnce() -> io::Result<(OsImage, u64)> {
+    pub fn into_image_fn(self) -> impl FnOnce() -> io::Result<(OsImage, u64)> {
         move || match self {
             RemoteSource::File { path, size } => Ok((OsImage::from_path(&path)?, size)),
             RemoteSource::Pipe { task, rx, size } => {

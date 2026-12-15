@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use bb_config::config;
+use bb_imager_core::app::{config_path, log_file_path, project_dirs};
 use iced::{Task, widget};
 
 #[cfg(feature = "sd")]
@@ -512,7 +513,7 @@ impl CustomizeState {
     pub(crate) fn save_app_config(&self) -> Task<BBImagerMessage> {
         let config = self.common.app_config.clone();
         Task::future(blocking_future(move || {
-            if let Err(e) = config.save(&helpers::config_path().unwrap()) {
+            if let Err(e) = config.save(&config_path().unwrap()) {
                 tracing::error!("Failed to save config: {e}");
             }
             BBImagerMessage::Null
@@ -704,9 +705,9 @@ pub(crate) struct OverlayState {
 impl OverlayState {
     /// `page` must come from [`BBImager::into_overlay_base`].
     pub(crate) fn new(page: BBImager) -> Self {
-        let log_path = helpers::log_file_path().to_string_lossy().to_string();
+        let log_path = log_file_path().to_string_lossy().to_string();
         let license = widget::text_editor::Content::with_text(constants::APP_LICENSE);
-        let cache_dir = helpers::project_dirs()
+        let cache_dir = project_dirs()
             .unwrap()
             .cache_dir()
             .to_string_lossy()
