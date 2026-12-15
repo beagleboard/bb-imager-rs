@@ -34,29 +34,6 @@ fn flasher_supported_matches_enabled_features() {
 }
 
 #[test]
-fn sd_modifications_common_lists_configured_fields() {
-    assert!(sd_modifications_common(&SdSysconfCustomization::default()).is_empty());
-
-    let full = SdSysconfCustomization {
-        hostname: Some("h".into()),
-        timezone: Some("UTC".into()),
-        keymap: Some("us".into()),
-        ssh: Some("k".into()),
-        user: Some(SdCustomizationUser {
-            username: "u".into(),
-            password: "p".into(),
-        }),
-        wifi: Some(SdCustomizationWifi::default()),
-        ..Default::default()
-    };
-    let mods = sd_modifications_common(&full);
-    assert_eq!(mods.len(), 6);
-    assert!(mods.contains(&"User account configured"));
-    assert!(mods.contains(&"Wifi configured"));
-    assert!(mods.contains(&"SSH Key configured"));
-}
-
-#[test]
 fn modifications_reports_only_what_gets_written() {
     // Nothing is applied for these, so the review page shows no list.
     for c in [
@@ -425,7 +402,6 @@ fn timezone_rejects_unknown_names() {
     assert_eq!(timezone(""), None);
 }
 
-#[cfg(feature = "sd")]
 #[test]
 fn sd_customization_converts_to_flasher_configs_without_panicking() {
     let base = SdSysconfCustomization {
@@ -442,4 +418,31 @@ fn sd_customization_converts_to_flasher_configs_without_panicking() {
     };
     let _ = FlashingCustomization::LinuxSdSysconfig(base.clone()).sd_customization();
     let _ = FlashingCustomization::LinuxSdCloudInit(base).sd_customization();
+}
+
+#[test]
+fn common_modifications_lists_configured_fields() {
+    assert!(
+        SdSysconfCustomization::default()
+            .common_modifications()
+            .is_empty()
+    );
+
+    let full = SdSysconfCustomization {
+        hostname: Some("h".into()),
+        timezone: Some("UTC".into()),
+        keymap: Some("us".into()),
+        ssh: Some("k".into()),
+        user: Some(SdCustomizationUser {
+            username: "u".into(),
+            password: "p".into(),
+        }),
+        wifi: Some(SdCustomizationWifi::default()),
+        ..Default::default()
+    };
+    let mods = full.common_modifications();
+    assert_eq!(mods.len(), 6);
+    assert!(mods.contains(&"User account configured"));
+    assert!(mods.contains(&"Wifi configured"));
+    assert!(mods.contains(&"SSH Key configured"));
 }

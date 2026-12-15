@@ -602,15 +602,8 @@ impl FlashingCustomization {
     /// What this customization will change on the flashed image.
     pub(crate) fn modifications(&self) -> Box<[&'static str]> {
         match self {
-            Self::LinuxSdSysconfig(x) => {
-                let mut ans = sd_modifications_common(x);
-                if x.usb_enable_dhcp == Some(true) {
-                    ans.push("USB DHCP enabled");
-                }
-
-                ans.into()
-            }
-            Self::LinuxSdCloudInit(x) => sd_modifications_common(x).into(),
+            Self::LinuxSdSysconfig(x) => x.modifications().into(),
+            Self::LinuxSdCloudInit(x) => x.common_modifications().into(),
             // Nothing is written for these, so there is nothing to report.
             Self::NoneSd | Self::Msp430 | Self::Bcf | Self::Zepto => Box::default(),
         }
@@ -899,33 +892,6 @@ pub(crate) fn fetch_remote_subitems(
     });
 
     iced::Task::batch(temp)
-}
-
-pub(crate) fn sd_modifications_common(
-    x: &bb_imager_persistence::SdSysconfCustomization,
-) -> Vec<&'static str> {
-    let mut ans = Vec::with_capacity(6);
-
-    if x.user.is_some() {
-        ans.push("User account configured");
-    }
-    if x.wifi.is_some() {
-        ans.push("Wifi configured");
-    }
-    if x.hostname.is_some() {
-        ans.push("Hostname configured");
-    }
-    if x.keymap.is_some() {
-        ans.push("Keymap configured");
-    }
-    if x.timezone.is_some() {
-        ans.push("Timezone configured");
-    }
-    if x.ssh.is_some() {
-        ans.push("SSH Key configured");
-    }
-
-    ans
 }
 
 pub(crate) async fn blocking_future<F, T>(f: F) -> T
