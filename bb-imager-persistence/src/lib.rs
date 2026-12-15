@@ -82,6 +82,42 @@ impl Default for SdSysconfCustomization {
     }
 }
 
+impl SdSysconfCustomization {
+    pub fn common_modifications(&self) -> Vec<&'static str> {
+        let mut ans = Vec::with_capacity(7);
+
+        if self.user.is_some() {
+            ans.push("User account configured");
+        }
+        if self.wifi.is_some() {
+            ans.push("Wifi configured");
+        }
+        if self.hostname.is_some() {
+            ans.push("Hostname configured");
+        }
+        if self.keymap.is_some() {
+            ans.push("Keymap configured");
+        }
+        if self.timezone.is_some() {
+            ans.push("Timezone configured");
+        }
+        if self.ssh.is_some() {
+            ans.push("SSH Key configured");
+        }
+
+        ans
+    }
+
+    pub fn modifications(&self) -> Vec<&'static str> {
+        let mut ans = self.common_modifications();
+        if self.usb_enable_dhcp == Some(true) {
+            ans.push("USB DHCP enabled");
+        }
+
+        ans
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SdCustomizationUser {
     pub username: Arc<str>,
