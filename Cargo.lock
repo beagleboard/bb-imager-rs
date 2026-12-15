@@ -451,6 +451,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "bb-imager-core"
+version = "1.0.23"
+dependencies = [
+ "bb-config",
+ "bb-downloader",
+ "bb-flasher",
+ "bb-helper",
+ "bb-imager-db",
+ "directories",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "bb-imager-db"
 version = "1.0.23"
 dependencies = [
@@ -474,10 +490,10 @@ dependencies = [
  "bb-flasher",
  "bb-helper",
  "bb-iced-widgets",
+ "bb-imager-core",
  "bb-imager-db",
  "bb-imager-gui-ui",
  "bb-imager-persistence",
- "directories",
  "embed-resource",
  "iced",
  "jiff 0.2.46",
@@ -488,7 +504,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
- "tokio-util",
  "tracing",
  "tracing-subscriber",
  "url",

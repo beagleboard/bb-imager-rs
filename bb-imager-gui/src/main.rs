@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use constants::PACKAGE_QUALIFIER;
+use bb_imager_core::app::config_path;
 use iced::{Subscription, Task, futures::SinkExt, widget};
 use message::BBImagerMessage;
 use tokio::time::interval;
@@ -13,14 +13,13 @@ use crate::{helpers::blocking_future, state::BBImagerCommon};
 
 mod constants;
 mod helpers;
-mod img;
 mod message;
 mod state;
 mod ui;
 mod updater;
 
 fn main() -> iced::Result {
-    let log_file_p = helpers::log_file_path();
+    let log_file_p = bb_imager_core::app::log_file_path();
     let log_file_dir = log_file_p.parent().unwrap();
     if !log_file_dir.is_dir() {
         std::fs::create_dir_all(log_file_dir).unwrap();
@@ -142,7 +141,7 @@ impl BBImager {
     }
 
     fn new() -> (Self, Task<BBImagerMessage>) {
-        let app_config = helpers::config_path()
+        let app_config = config_path()
             .ok_or(std::io::ErrorKind::NotFound.into())
             .and_then(|p| bb_imager_persistence::GuiConfiguration::load(&p))
             .inspect_err(|e| {
@@ -153,17 +152,7 @@ impl BBImager {
             })
             .unwrap_or_default();
 
-        let downloader = bb_downloader::Downloader::new(
-            directories::ProjectDirs::from(
-                PACKAGE_QUALIFIER.0,
-                PACKAGE_QUALIFIER.1,
-                PACKAGE_QUALIFIER.2,
-            )
-            .unwrap()
-            .cache_dir()
-            .to_path_buf(),
-        )
-        .unwrap();
+        let downloader = bb_imager_core::app::downloader().unwrap();
 
         let db = bb_imager_db::Db::new(helpers::flasher_supported).unwrap();
 
@@ -400,7 +389,7 @@ impl BBImager {
                 if failures.is_empty() {
                     Ok(())
                 } else {
-                    Err((failures, helpers::read_logs().await))
+                    Err((failures, bb_imager_core::app::read_logs().await))
                 }
             },
             |x| match x {
@@ -469,7 +458,7 @@ impl BBImager {
             } else {
                 BBImagerMessage::FlashFail {
                     failures: failures.into(),
-                    logs: helpers::read_logs().await,
+                    logs: bb_imager_core::app::read_logs().await,
                 }
             };
 
@@ -628,7 +617,7 @@ impl BBImager {
                 let task = {
                     let config = inner.common.app_config.clone();
                     Task::future(blocking_future(move || {
-                        if let Err(e) = config.save(&helpers::config_path().unwrap()) {
+                        if let Err(e) = config.save(&config_path().unwrap()) {
                             tracing::error!("Failed to save config: {e}");
                         }
                         BBImagerMessage::Null

@@ -1,0 +1,26 @@
+[package]
+name = "bb-imager-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bb-config = { path = "../bb-config" }
+bb-downloader = { path = "../bb-downloader", default-features = false }
+bb-flasher = { path = "../bb-flasher", features = ["piped_image"], version = "0.2" }
+bb-helper = { path = "../bb-helper", features = ["file_stream"] }
+bb-imager-db = { path = "../bb-imager-db" }
+directories = "6.0"
+tokio = { version = "1.52", default-features = false }
+tokio-util = { version = "0.7", features = ["rt"] }
+tracing = "0.1"
+url = "2.5"
+
+[features]
+sd = ["bb-flasher/sd"]
+
+[lints]
+workspace = true

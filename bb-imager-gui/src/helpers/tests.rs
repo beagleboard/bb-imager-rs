@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use super::*;
 use bb_imager_persistence::{
     GuiConfiguration, SdCustomizationUser, SdCustomizationWifi, SdSysconfCustomization,
