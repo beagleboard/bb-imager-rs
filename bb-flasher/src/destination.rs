@@ -94,3 +94,16 @@ impl Destination {
         }
     }
 }
+
+/// Strip the zip/xz (basically compression container) extension
+pub fn normalize_file_dest(name: &str) -> String {
+    const SUFFIX: [&str; 2] = [".zip", ".xz"];
+
+    for s in SUFFIX {
+        if let Some(stripped) = name.strip_suffix(s) {
+            return stripped.to_string();
+        }
+    }
+
+    name.to_string()
+}

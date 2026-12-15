@@ -833,18 +833,6 @@ pub(crate) fn no_customization(
     }
 }
 
-pub(crate) fn normalize_file_dest(name: &str) -> String {
-    const SUFFIX: [&str; 2] = [".zip", ".xz"];
-
-    for s in SUFFIX {
-        if let Some(stripped) = name.strip_suffix(s) {
-            return stripped.to_string();
-        }
-    }
-
-    name.to_string()
-}
-
 /// Convert db image rows into image-selection page rows.
 pub(crate) fn image_items(
     imgs: Vec<bb_imager_db::ImageItem>,

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use bb_flasher::Destination;
+use bb_flasher::{Destination, normalize_file_dest};
 
 #[test]
 fn destination_local_file_behaviour() {
@@ -20,4 +20,11 @@ fn destination_identifiers_are_stable_and_distinct() {
 
     assert_eq!(a.identifier(), a.identifier());
     assert_ne!(a.identifier(), b.identifier());
+}
+
+#[test]
+fn normalize_file_dest_strips_known_suffixes() {
+    assert_eq!(normalize_file_dest("os.zip"), "os");
+    assert_eq!(normalize_file_dest("os.img.xz"), "os.img");
+    assert_eq!(normalize_file_dest("plain.txt"), "plain.txt");
 }

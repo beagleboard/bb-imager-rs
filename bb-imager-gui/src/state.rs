@@ -351,7 +351,7 @@ impl ChooseDestState {
         let image_file_name = selected_image
             .1
             .file_name()
-            .map(|x| helpers::normalize_file_dest(&x).into());
+            .map(|x| bb_flasher::normalize_file_dest(&x).into());
 
         Self {
             common,
