@@ -15,7 +15,7 @@ serde_json = "1.0"
 url = { version = "2.5", features = ["serde"] }
 bb-config = { path = "../bb-config" }
 const-hex = { version = "1.19" }
-jiff = { version = "0.2", default-features = false, features = ["std", "serde"] }
+jiff = { version = "1.0", default-features = false, features = ["std", "serde"] }
 anyhow = "1.0"
 serde_with = "3.19"
 

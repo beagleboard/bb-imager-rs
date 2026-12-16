@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 bb-config = { path = "../bb-config", features = ["rusqlite"] }
-jiff = { version = "0.2", default-features = false }
+jiff = { version = "1.0", default-features = false }
 rusqlite = { version = "0.43", features = ["url", "jiff", "fallible_uint"] }
 serde_json = "1.0.150"
 tempfile = "3.27"
