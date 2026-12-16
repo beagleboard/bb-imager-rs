@@ -92,14 +92,14 @@ pub enum InitFormat {
 
 #[cfg(feature = "rusqlite")]
 impl rusqlite::ToSql for InitFormat {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
+    fn to_sql(&self, a: rusqlite::types::Assign) -> rusqlite::Result<()> {
         let val: u8 = match self {
             InitFormat::None => 1,
             InitFormat::Sysconf => 2,
             InitFormat::Armbian => 3,
             InitFormat::CloudInit => 4,
         };
-        Ok(rusqlite::types::ToSqlOutput::from(val))
+        val.to_sql(a)
     }
 }
 
@@ -244,7 +244,7 @@ pub enum Flasher {
 
 #[cfg(feature = "rusqlite")]
 impl rusqlite::ToSql for Flasher {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
+    fn to_sql(&self, a: rusqlite::types::Assign<'_>) -> rusqlite::Result<()> {
         let val: u8 = match self {
             Flasher::SdCard => 1,
             Flasher::SdCardBootfs => 2,
@@ -254,8 +254,7 @@ impl rusqlite::ToSql for Flasher {
             Flasher::Mspm0 => 6,
             Flasher::SdCardNoBootloader => 7,
         };
-
-        Ok(rusqlite::types::ToSqlOutput::from(val))
+        val.to_sql(a)
     }
 }
 

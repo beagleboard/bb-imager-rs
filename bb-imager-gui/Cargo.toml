@@ -25,7 +25,7 @@ bb-config = { path = "../bb-config" }
 bb-helper = { path = "../bb-helper", features = ["cancel", "fmt", "reader_progress", "notification"] }
 semver = "1.0.28"
 anyhow = "1.0"
-jiff = "0.2"
+jiff = "1.1"
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 bb-imager-gui-ui = { path = "../bb-imager-gui-ui" }
 bb-imager-core = { path = "../bb-imager-core" }
