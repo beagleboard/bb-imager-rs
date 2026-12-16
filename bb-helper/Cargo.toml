@@ -1,6 +1,6 @@
 [package]
 name = "bb-helper"
-version = "0.2.0"
+version = "0.2.1"
 description = "Small helper utilities shared across the BeagleBoard.org imaging tools"
 edition.workspace = true
 authors.workspace = true
@@ -13,6 +13,10 @@ categories = ["asynchronous", "concurrency", "filesystem"]
 [dependencies]
 tempfile = { version = "3.27", optional = true }
 tokio = { version = "1.52", default-features = false, optional = true }
+notify-rust = { version = "4.17.0", default-features = false, features = ["z-with-tokio"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.14", features = ["notification"], optional = true }
 
 [dev-dependencies]
 tokio = { version = "1.52", features = ["macros", "rt-multi-thread"] }
@@ -23,6 +27,8 @@ reader_progress = []
 cancel = []
 status = []
 fmt = []
+notification = ["dep:ashpd"]
+notify-rust = ["notification", "dep:notify-rust", "tokio/rt"]
 
 [package.metadata.docs.rs]
 all-features = true

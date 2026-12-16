@@ -7,6 +7,8 @@
 //! - `file_stream`: [`file_stream::file_stream`] for a file-backed stream with async write and
 //!   sync read halves.
 //! - `status`: [`status::Status`], the progress reported by the flashers.
+//! - `notification`: [`notification::show_notification`], a desktop notification via the XDG
+//!   portal on Linux; add `notify-rust` for the notify-rust fallback (and macOS/Windows).
 
 #[cfg(feature = "cancel")]
 pub mod cancel;
@@ -14,6 +16,8 @@ pub mod cancel;
 pub mod file_stream;
 #[cfg(feature = "fmt")]
 pub mod fmt;
+#[cfg(feature = "notification")]
+pub mod notification;
 #[cfg(feature = "reader_progress")]
 pub mod reader_progress;
 #[cfg(feature = "status")]

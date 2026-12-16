@@ -9,6 +9,8 @@ All functionality is behind feature flags, so only what is enabled gets compiled
 - `cancel` – `bb_helper::cancel`: a lightweight, thread-safe `CancellationToken` that is cancelled when its `DropGuard` is dropped.
 - `reader_progress` – `bb_helper::reader_progress`: `ReaderWithProgress`, a `Read`/`Seek` wrapper that reports progress (`0.0..=1.0`) over a channel.
 - `file_stream` – `bb_helper::file_stream`: a temporary-file-backed stream with an async writer half and a blocking reader half, for data too large to keep in memory.
+- `notification` – `bb_helper::notification`: `show_notification`, a desktop notification via the XDG portal on Linux.
+- `notify-rust` – adds notify-rust as the notification backend (fallback on Linux, the only one elsewhere).
 
 # Sample Usage
 

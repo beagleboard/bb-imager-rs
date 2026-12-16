@@ -45,10 +45,6 @@ fn main() -> iced::Result {
     // Force using the low power gpu since this is not a GPU intensive application
     unsafe { std::env::set_var("WGPU_POWER_PREF", "low") };
 
-    #[cfg(target_os = "macos")]
-    // HACK: mac_notification_sys set application name (not an option in notify-rust)
-    let _ = notify_rust::set_application("org.beagleboard.imagingutility");
-
     let app = iced::application(BBImager::new, message::update, ui::view);
     bb_imager_gui_ui::application(app)
         .subscription(BBImager::subscription)

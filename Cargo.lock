@@ -417,8 +417,10 @@ dependencies = [
 
 [[package]]
 name = "bb-helper"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
+ "ashpd",
+ "notify-rust",
  "tempfile",
  "tokio",
 ]
@@ -484,7 +486,6 @@ name = "bb-imager-gui"
 version = "1.0.23"
 dependencies = [
  "anyhow",
- "ashpd",
  "bb-config",
  "bb-downloader",
  "bb-flasher",
@@ -497,7 +498,6 @@ dependencies = [
  "embed-resource",
  "iced",
  "jiff 0.2.46",
- "notify-rust",
  "rfd",
  "semver",
  "serde",

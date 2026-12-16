@@ -755,7 +755,12 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
 
 fn show_notification(msg: String) -> Task<BBImagerMessage> {
     Task::future(async move {
-        let res = helpers::show_notification(msg).await;
+        let res = bb_helper::notification::show_notification(
+            "org.beagleboard.imagingutility",
+            "BeagleBoard Imager",
+            &msg,
+        )
+        .await;
         tracing::debug!("Notification response {res:?}");
         BBImagerMessage::Null
     })

@@ -16,14 +16,13 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 tracing = "0.1.44"
 tokio = { version = "1.52", default-features = false, features = ["macros", "time"] }
 webbrowser = "1.2.1"
-notify-rust = { version = "4.17.0", default-features = false, features = ["z-with-tokio"], optional = true }
 url = "2.5.9"
 whoami = "2.1"
 serde = { version = "1.0.228", features = ["derive", "rc"] }
 serde_json = "1.0.157"
 bb-downloader = { path = "../bb-downloader", default-features = false, features = ["json"] }
 bb-config = { path = "../bb-config" }
-bb-helper = { path = "../bb-helper", features = ["cancel", "fmt", "reader_progress"] }
+bb-helper = { path = "../bb-helper", features = ["cancel", "fmt", "reader_progress", "notification"] }
 semver = "1.0.28"
 anyhow = "1.0"
 jiff = "0.2"
@@ -41,7 +40,6 @@ embed-resource = "3.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 bb-flasher = { path = "../bb-flasher", features = ["sd_linux_udev"] }
-ashpd = { version = "0.14", features = ["notification"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 bb-flasher = { path = "../bb-flasher", features = ["sd_macos_authopen"] }
@@ -63,7 +61,7 @@ zepto_i2c = ["bb-flasher/mspm0_i2c"]
 pre-release = ["bb-imager-gui-ui/pre-release"]
 static-hidraw = ["bb-flasher/static_hidraw"]
 shared-hidraw = ["bb-flasher/shared_hidraw"]
-notify-rust = ["dep:notify-rust"]
+notify-rust = ["bb-helper/notify-rust"]
 debug = ["iced/hot"]
 
 [package.metadata.packager]

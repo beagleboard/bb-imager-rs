@@ -734,43 +734,6 @@ pub(crate) fn dest_item(
     }
 }
 
-#[cfg(target_os = "linux")]
-async fn show_notification_xdg_portal(body: &str) -> ashpd::Result<()> {
-    let proxy = ashpd::desktop::notification::NotificationProxy::new().await?;
-
-    let app_id = "org.beagleboard.imagingutility";
-    proxy
-        .add_notification(
-            app_id,
-            ashpd::desktop::notification::Notification::new("BeagleBoard Imager").body(body),
-        )
-        .await
-}
-
-pub(crate) async fn show_notification(body: String) -> anyhow::Result<()> {
-    #[cfg(target_os = "linux")]
-    if show_notification_xdg_portal(&body).await.is_ok() {
-        return Ok(());
-    }
-
-    #[cfg(feature = "notify-rust")]
-    if tokio::task::spawn_blocking(move || {
-        notify_rust::Notification::new()
-            .appname("BeagleBoard Imager")
-            .body(&body)
-            .finalize()
-            .show()
-    })
-    .await
-    .unwrap()
-    .is_ok()
-    {
-        return Ok(());
-    };
-
-    Err(anyhow::anyhow!("Failed to send notification"))
-}
-
 /// Return customization enum variant for cases where no customization is present
 pub(crate) fn no_customization(
     flasher: config::Flasher,
