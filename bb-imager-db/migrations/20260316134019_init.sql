@@ -72,6 +72,7 @@ CREATE TABLE os_images(
 	init_format INTEGER NOT NULL,
 	bmap TEXT,
 	sbom TEXT,
+	sboms BLOB,
 	info_text TEXT,
         support TEXT,
         remote_config_id INTEGER DEFAULT NULL,

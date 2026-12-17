@@ -182,14 +182,22 @@ impl ChooseOsState {
         image: bb_imager_db::OsImage,
         flasher: config::Flasher,
     ) {
-        let mut buttons = Vec::with_capacity(2);
+        let mut buttons = Vec::with_capacity(1);
 
         if let Some(x) = image.support {
             buttons.push(("Support", x));
         }
-        if let Some(x) = image.sbom {
-            buttons.push(("SBOM", x));
-        }
+
+        // Prefer the per-format `sboms`. Older configs only carry the legacy SPDX `sbom`.
+        let sboms: Box<[(Box<str>, url::Url)]> = if image.sboms.is_empty() {
+            image.sbom.map(|x| ("SPDX".into(), x)).into_iter().collect()
+        } else {
+            image
+                .sboms
+                .into_iter()
+                .map(|(k, v)| (sbom_label(&k), v))
+                .collect()
+        };
 
         let details = [
             ("Release Date", image.release_date.to_string().into()),
@@ -212,6 +220,7 @@ impl ChooseOsState {
             details,
             init_format: image.init_format,
             buttons: buttons.into(),
+            sboms,
             flasher,
             info_text: image.info_text,
             file_name: image
@@ -925,5 +934,14 @@ impl FormatMediaFailState {
                 logs: log_view(logs),
             },
         }
+    }
+}
+
+/// Human readable label for a SBOM format key. Unknown formats are shown as is.
+fn sbom_label(key: &str) -> Box<str> {
+    match key {
+        "spdx-json" => "SPDX".into(),
+        "cyclonedx-json" => "CycloneDX".into(),
+        _ => key.into(),
     }
 }

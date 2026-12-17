@@ -53,6 +53,8 @@ pub enum ImageDetails {
         details: Box<[(&'static str, Box<str>)]>,
         init_format: config::InitFormat,
         buttons: Box<[(&'static str, url::Url)]>,
+        /// SBOM download links as (format label, link). Rendered as a single `SBOM:` row.
+        sboms: Box<[(Box<str>, url::Url)]>,
         /// Rides along for the host; the page never reads it.
         flasher: config::Flasher,
         /// Rides along for the host; the page never reads it.
@@ -229,6 +231,7 @@ fn os_view_pane<'a>(
             description: desc,
             details,
             buttons,
+            sboms,
             ..
         } => widget::column![
             bb_iced_widgets::cached_icon(cache, icon)
@@ -250,6 +253,16 @@ fn os_view_pane<'a>(
             widget::row![button(*label).on_press(Message::OpenUrl(link.clone()))]
                 .spacing(16)
                 .into()
+        }))
+        .push((!sboms.is_empty()).then(|| {
+            widget::row![text("SBOM:").font(constants::FONT_BOLD)]
+                .extend(sboms.iter().map(|(label, link)| {
+                    button(label.as_ref())
+                        .on_press(Message::OpenUrl(link.clone()))
+                        .into()
+                }))
+                .spacing(16)
+                .align_y(iced::Alignment::Center)
         })),
     };
 

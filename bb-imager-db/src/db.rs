@@ -321,10 +321,11 @@ impl Db {
             r#"
             INSERT INTO os_images(name, parent_id, description, icon, url,
                 image_download_size, image_download_sha256, extract_size,
-                release_date, init_format, bmap, sbom, info_text, remote_config_id, support)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+                release_date, init_format, bmap, sbom, info_text, remote_config_id, support, sboms)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
             "#,
         )?;
+        let sboms = serde_json::to_vec(&img.sboms).unwrap();
         let id = stmt.insert(rusqlite::params![
             img.name,
             parent_id,
@@ -340,7 +341,8 @@ impl Db {
             img.sbom,
             img.info_text,
             remote_config_id,
-            img.support
+            img.support,
+            sboms
         ])?;
 
         let mut stmt = exec.prepare_cached(
@@ -439,7 +441,7 @@ impl Db {
             r#"
             SELECT id, name, description, icon, url, image_download_size,
                 image_download_sha256, extract_size, release_date, init_format,
-                bmap, sbom, info_text, support
+                bmap, sbom, sboms, info_text, support
             FROM os_images WHERE id = $1"#,
         )?;
         stmt.query_row([id], OsImage::from_row)
@@ -694,13 +696,14 @@ impl Db {
         let mut stmt = db.prepare(
             r#"
             SELECT name, description, icon, url, image_download_size, image_download_sha256,
-                extract_size, release_date, init_format, bmap, sbom, info_text, support
+                extract_size, release_date, init_format, bmap, sbom, sboms, info_text, support
             FROM os_images WHERE id = $1"#,
         )?;
 
         stmt.query_one([id], |value| {
             let image_download_size: i64 = value.get("image_download_size")?;
             let extract_size: i64 = value.get("extract_size")?;
+            let sboms: Vec<u8> = value.get("sboms")?;
 
             Ok(config::OsImage {
                 name: value.get("name")?,
@@ -714,6 +717,7 @@ impl Db {
                 init_format: value.get("init_format")?,
                 bmap: value.get("bmap")?,
                 sbom: value.get("sbom")?,
+                sboms: serde_json::from_slice(&sboms).unwrap(),
                 info_text: value.get("info_text")?,
                 support: value.get("support")?,
                 devices,
