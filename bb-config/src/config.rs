@@ -187,6 +187,7 @@ pub struct OsRemoteSubList {
 }
 
 /// A singular Os Image for board(s)
+#[serde_as]
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq, Eq)]
 pub struct OsImage {
     /// Os Image name
@@ -214,11 +215,32 @@ pub struct OsImage {
     /// Bmap file for the image
     pub bmap: Option<Url>,
     /// SPDX Software Bill of Materials for the image
+    ///
+    /// Deprecated. Please use `sboms` field.
     pub sbom: Option<Url>,
+    /// Software Bill of Materials for the image keyed by format (eg: `spdx-json`,
+    /// `cyclonedx-json`). With order preserved.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde_as(as = "Map<_, _>")]
+    pub sboms: Vec<(Box<str>, Url)>,
     /// Special Instructions for flashing board.
     pub info_text: Option<Box<str>>,
     /// URL to support page for image. This is where issues should be reported.
     pub support: Option<Url>,
+}
+
+impl OsImage {
+    /// SBOMs keyed by format. Falls back to the deprecated `sbom` field.
+    pub fn sboms(&self) -> Box<[(&str, &Url)]> {
+        if self.sboms.is_empty() {
+            match &self.sbom {
+                Some(x) => [("spdx-json", x)].into(),
+                None => [].into(),
+            }
+        } else {
+            self.sboms.iter().map(|(k, v)| (k.as_ref(), v)).collect()
+        }
+    }
 }
 
 /// Types of flashers Os Image(s) support

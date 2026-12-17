@@ -399,6 +399,7 @@ fn add_config_inserts_os_image_for_board() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -482,6 +483,7 @@ fn os_image_by_id_returns_correct_data() {
         init_format: bb_config::config::InitFormat::None,
         bmap: Some("https://example.com/os.bmap".try_into().unwrap()),
         sbom: None,
+        sboms: Vec::new(),
         info_text: Some("Test info".into()),
         support: Some(
             "https://github.com/beagleboard/bb-imager-rs"
@@ -582,6 +584,7 @@ fn add_config_inserts_os_sublist_for_board() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -668,6 +671,7 @@ fn nested_os_sublists_propagate_board_support() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -889,6 +893,7 @@ fn remote_os_sublist_resolve_inserts_child_items_and_clears_url() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -996,6 +1001,7 @@ fn duplicate_remote_sublist_resolve_does_not_duplicate_os_items() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -1330,7 +1336,8 @@ fn insert_image_helper(
 /// [`bb_config::config::OsImage`] that was inserted through add_config().
 ///
 /// What this test checks:
-/// 1. An image with every field populated is inserted for a board with one tag.
+/// 1. An image with every field populated, except the deprecated `sbom`, is inserted for a board
+///    with one tag.
 /// 2. os_image_config_by_id() returns an OsImage equal to the original.
 /// 3. sha256, sizes, release date, urls and devices survive the round trip.
 ///
@@ -1369,7 +1376,17 @@ fn os_image_config_by_id_round_trips_image() {
         devices: ["test_board".into()].into(),
         init_format: bb_config::config::InitFormat::Sysconf,
         bmap: Some("https://example.com/os.bmap".try_into().unwrap()),
-        sbom: Some("https://example.com/os.sbom.spdx.json".try_into().unwrap()),
+        sbom: None,
+        sboms: vec![
+            (
+                "spdx-json".into(),
+                "https://example.com/os.spdx.json.xz".try_into().unwrap(),
+            ),
+            (
+                "cyclonedx-json".into(),
+                "https://example.com/os.cdx.json.xz".try_into().unwrap(),
+            ),
+        ],
         info_text: Some("Test info".into()),
         support: Some(
             "https://github.com/beagleboard/bb-imager-rs"
@@ -1385,6 +1402,55 @@ fn os_image_config_by_id_round_trips_image() {
         .expect("Fetching image json should succeed");
 
     assert_eq!(res, image);
+}
+
+/// This test pins the conversion of the deprecated `sbom` field: it is not
+/// stored, and comes back as a `spdx-json` entry in `sboms`.
+#[test]
+fn os_image_config_by_id_converts_legacy_sbom() {
+    let db = Db::new(|_| true).expect("Failed to create DB");
+    db.init().expect("DB init should succeed");
+
+    let board = bb_config::config::Device {
+        name: "Test Board".into(),
+        description: "Test Board description".into(),
+        icon: None,
+        flasher: bb_config::config::Flasher::SdCard,
+        instructions: None,
+        oshw: None,
+        bootfs: None,
+        specification: vec![],
+        documentation: None,
+        tags: ["test_board".into()].into(),
+    };
+
+    let sbom: url::Url = "https://example.com/os.sbom.spdx.json".try_into().unwrap();
+    let image = bb_config::config::OsImage {
+        name: "Legacy SBOM OS".into(),
+        description: "Test OS description".into(),
+        icon: "https://example.com/icon.png".try_into().unwrap(),
+        url: "https://example.com/os.img.xz".try_into().unwrap(),
+        image_download_size: 1024,
+        image_download_sha256: [7; 32],
+        extract_size: 4096,
+        release_date: jiff::civil::date(2024, 5, 10),
+        devices: ["test_board".into()].into(),
+        init_format: bb_config::config::InitFormat::None,
+        bmap: None,
+        sbom: Some(sbom.clone()),
+        sboms: Vec::new(),
+        info_text: None,
+        support: None,
+    };
+
+    let id = insert_image_helper(&db, board, image);
+
+    let res = db
+        .os_image_config_by_id(id)
+        .expect("Fetching image config should succeed");
+
+    assert_eq!(res.sbom, None);
+    assert_eq!(res.sboms, [("spdx-json".into(), sbom)]);
 }
 
 /// This test verifies that os_image_config_by_id() works for an image with none
@@ -1428,6 +1494,7 @@ fn os_image_config_by_id_handles_image_without_optional_fields() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -1484,6 +1551,7 @@ fn os_image_config_by_id_devices_come_from_linked_boards() {
         init_format: bb_config::config::InitFormat::None,
         bmap: None,
         sbom: None,
+        sboms: Vec::new(),
         info_text: None,
         support: None,
     };
@@ -1595,6 +1663,7 @@ fn no_bootloader_sublist(tag: &str) -> bb_config::config::OsSubList {
                 init_format: bb_config::config::InitFormat::None,
                 bmap: None,
                 sbom: None,
+                sboms: Vec::new(),
                 info_text: None,
                 support: None,
             },

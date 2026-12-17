@@ -321,10 +321,11 @@ impl Db {
             r#"
             INSERT INTO os_images(name, parent_id, description, icon, url,
                 image_download_size, image_download_sha256, extract_size,
-                release_date, init_format, bmap, sbom, info_text, remote_config_id, support)
+                release_date, init_format, bmap, info_text, remote_config_id, support, sboms)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
             "#,
         )?;
+        let sboms = serde_json::to_vec(&img.sboms()).unwrap();
         let id = stmt.insert(rusqlite::params![
             img.name,
             parent_id,
@@ -337,10 +338,10 @@ impl Db {
             img.release_date,
             img.init_format,
             img.bmap,
-            img.sbom,
             img.info_text,
             remote_config_id,
-            img.support
+            img.support,
+            sboms
         ])?;
 
         let mut stmt = exec.prepare_cached(
@@ -439,7 +440,7 @@ impl Db {
             r#"
             SELECT id, name, description, icon, url, image_download_size,
                 image_download_sha256, extract_size, release_date, init_format,
-                bmap, sbom, info_text, support
+                bmap, sboms, info_text, support
             FROM os_images WHERE id = $1"#,
         )?;
         stmt.query_row([id], OsImage::from_row)
@@ -675,6 +676,8 @@ impl Db {
     /// Image tags are not stored, and `devices` is recovered from the boards the image ended up
     /// linked to, so it can contain more tags than the original config entry listed.
     ///
+    /// The deprecated `sbom` field is not stored either. It is returned as a `sboms` entry.
+    ///
     /// Statements here are not cached, for the same reason as
     /// [`Self::board_config_by_id`].
     pub fn os_image_config_by_id(&self, id: i64) -> rusqlite::Result<config::OsImage> {
@@ -694,13 +697,14 @@ impl Db {
         let mut stmt = db.prepare(
             r#"
             SELECT name, description, icon, url, image_download_size, image_download_sha256,
-                extract_size, release_date, init_format, bmap, sbom, info_text, support
+                extract_size, release_date, init_format, bmap, sboms, info_text, support
             FROM os_images WHERE id = $1"#,
         )?;
 
         stmt.query_one([id], |value| {
             let image_download_size: i64 = value.get("image_download_size")?;
             let extract_size: i64 = value.get("extract_size")?;
+            let sboms: Vec<u8> = value.get("sboms")?;
 
             Ok(config::OsImage {
                 name: value.get("name")?,
@@ -713,10 +717,11 @@ impl Db {
                 release_date: value.get("release_date")?,
                 init_format: value.get("init_format")?,
                 bmap: value.get("bmap")?,
-                sbom: value.get("sbom")?,
+                sboms: serde_json::from_slice(&sboms).unwrap(),
                 info_text: value.get("info_text")?,
                 support: value.get("support")?,
                 devices,
+                sbom: None,
             })
         })
     }
