@@ -70,6 +70,7 @@ pub struct OsImage {
     pub init_format: bb_config::config::InitFormat,
     pub bmap: Option<Box<Url>>,
     pub sbom: Option<Url>,
+    pub sboms: Vec<(Box<str>, Url)>,
     pub info_text: Option<Arc<str>>,
     pub support: Option<Url>,
 }
@@ -89,6 +90,7 @@ impl OsImage {
             init_format: value.get("init_format")?,
             bmap: value.get::<_, Option<Url>>("bmap")?.map(Box::new),
             sbom: value.get::<_, Option<Url>>("sbom")?,
+            sboms: serde_json::from_slice(&value.get::<_, Vec<u8>>("sboms")?).unwrap(),
             info_text: value.get("info_text")?,
             support: value.get("support")?,
         })

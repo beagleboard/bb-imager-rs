@@ -149,6 +149,17 @@ impl State {
                     url::Url::parse("https://forum.beagleboard.org/").unwrap(),
                 )]
                 .into(),
+                sboms: [
+                    (
+                        "SPDX".into(),
+                        url::Url::parse("https://example.com/image.spdx.json.xz").unwrap(),
+                    ),
+                    (
+                        "CycloneDX".into(),
+                        url::Url::parse("https://example.com/image.cdx.json.xz").unwrap(),
+                    ),
+                ]
+                .into(),
                 flasher: config::Flasher::SdCard,
                 file_name: "beagley-ai-debian.img.xz".into(),
                 info_text: None,

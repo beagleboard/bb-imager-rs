@@ -102,6 +102,8 @@ fn os_list_item_untagged_disambiguation() {
                 img.sbom.as_ref().map(url::Url::as_str),
                 Some("https://example.com/image.sbom.spdx.json")
             );
+            // Legacy configs without `sboms` must still parse.
+            assert!(img.sboms.is_empty());
         }
         other => panic!("expected Image, got {other:?}"),
     }
@@ -239,5 +241,47 @@ fn sqlite_invalid_discriminant_errors() {
     assert!(
         init.is_err(),
         "an out-of-range discriminant must fail FromSql for InitFormat"
+    );
+}
+
+#[test]
+fn os_image_sboms_map_round_trip() {
+    // `sboms` is a JSON object keyed by format; order must be preserved.
+    let json = OS_IMAGE_JSON.replacen(
+        "{",
+        r#"{
+    "sboms": {
+        "spdx-json": "https://example.com/image.spdx.json.xz",
+        "cyclonedx-json": "https://example.com/image.cdx.json.xz"
+    },"#,
+        1,
+    );
+    let img: bb_config::config::OsImage = serde_json::from_str(&json).unwrap();
+    let sboms: Vec<(&str, &str)> = img
+        .sboms
+        .iter()
+        .map(|(k, v)| (k.as_ref(), v.as_str()))
+        .collect();
+    assert_eq!(
+        sboms,
+        [
+            ("spdx-json", "https://example.com/image.spdx.json.xz"),
+            ("cyclonedx-json", "https://example.com/image.cdx.json.xz"),
+        ]
+    );
+
+    // Round-trip through a string: `serde_json::Value` would sort the keys.
+    let out = serde_json::to_string(&img).unwrap();
+    assert!(out.contains(r#""sboms":{"spdx-json":"#));
+    let back: bb_config::config::OsImage = serde_json::from_str(&out).unwrap();
+    assert_eq!(back, img);
+
+    // Empty `sboms` is not serialized at all.
+    let legacy: bb_config::config::OsImage = serde_json::from_str(OS_IMAGE_JSON).unwrap();
+    assert!(
+        serde_json::to_value(&legacy)
+            .unwrap()
+            .get("sboms")
+            .is_none()
     );
 }

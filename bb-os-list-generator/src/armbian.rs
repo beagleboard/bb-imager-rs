@@ -67,6 +67,7 @@ impl ArbianImage {
             init_format: bb_config::config::InitFormat::Armbian,
             bmap: None,
             sbom: None,
+            sboms: Vec::new(),
             info_text: None,
             support: None,
         })

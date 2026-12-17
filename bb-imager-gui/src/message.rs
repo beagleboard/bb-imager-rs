@@ -49,7 +49,7 @@ pub(crate) enum BBImagerMessage {
         flasher: bb_config::config::Flasher,
         size: u64,
     },
-    SelectRemoteOs((bb_imager_db::OsImage, bb_config::config::Flasher)),
+    SelectRemoteOs(Box<(bb_imager_db::OsImage, bb_config::config::Flasher)>),
 
     /// Choose Destination page. Toggles the destination in the selection.
     SelectDest(bb_imager_gui_ui::destination_selection::DestId),
@@ -179,7 +179,7 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                     return Task::perform(
                         blocking_future(move || db.os_image_by_id(id)),
                         move |x| match x {
-                            Ok(i) => BBImagerMessage::SelectRemoteOs((i, flasher)),
+                            Ok(i) => BBImagerMessage::SelectRemoteOs(Box::new((i, flasher))),
                             Err(e) => {
                                 tracing::error!("Failed to get os image {e}");
                                 BBImagerMessage::Null
@@ -197,7 +197,8 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
             },
             _ => panic!("Unexpected message"),
         },
-        BBImagerMessage::SelectRemoteOs((image, flasher)) => {
+        BBImagerMessage::SelectRemoteOs(x) => {
+            let (image, flasher) = *x;
             if let BBImager::ChooseOs(inner) = state.active_mut() {
                 inner.select_remote_image(image, flasher);
             }
