@@ -51,6 +51,7 @@ out_dir = "dist"
 
 [package.metadata.packager.linux]
 generate_desktop_entry = false
+desktop_file_name = "bb-imager-cli"
 
 [package.metadata.packager.deb.files]
 "dist/.target/man" = "/usr/share/man/man1"
