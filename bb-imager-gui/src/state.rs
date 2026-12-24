@@ -182,13 +182,10 @@ impl ChooseOsState {
         image: bb_imager_db::OsImage,
         flasher: config::Flasher,
     ) {
-        let mut buttons = Vec::with_capacity(2);
+        let mut buttons = Vec::with_capacity(1);
 
         if let Some(x) = image.support {
             buttons.push(("Support", x));
-        }
-        if let Some(x) = image.sbom {
-            buttons.push(("SBOM", x));
         }
 
         let details = [
@@ -212,6 +209,12 @@ impl ChooseOsState {
             details,
             init_format: image.init_format,
             buttons: buttons.into(),
+            // `spdx-json` is shown as `SPDX`.
+            sboms: image
+                .sboms
+                .into_iter()
+                .map(|(k, v)| (k.split('-').next().unwrap().to_uppercase().into(), v))
+                .collect(),
             flasher,
             info_text: image.info_text,
             file_name: image
