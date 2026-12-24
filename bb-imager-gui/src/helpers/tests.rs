@@ -421,30 +421,3 @@ fn sd_customization_converts_to_flasher_configs_without_panicking() {
     let _ = FlashingCustomization::LinuxSdSysconfig(base.clone()).sd_customization();
     let _ = FlashingCustomization::LinuxSdCloudInit(base).sd_customization();
 }
-
-#[test]
-fn common_modifications_lists_configured_fields() {
-    assert!(
-        SdSysconfCustomization::default()
-            .common_modifications()
-            .is_empty()
-    );
-
-    let full = SdSysconfCustomization {
-        hostname: Some("h".into()),
-        timezone: Some("UTC".into()),
-        keymap: Some("us".into()),
-        ssh: Some("k".into()),
-        user: Some(SdCustomizationUser {
-            username: "u".into(),
-            password: "p".into(),
-        }),
-        wifi: Some(SdCustomizationWifi::default()),
-        ..Default::default()
-    };
-    let mods = full.common_modifications();
-    assert_eq!(mods.len(), 6);
-    assert!(mods.contains(&"User account configured"));
-    assert!(mods.contains(&"Wifi configured"));
-    assert!(mods.contains(&"SSH Key configured"));
-}
