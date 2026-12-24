@@ -1,0 +1,19 @@
+[package]
+name = "bb-imager-tui-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+repository.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ratatui = "0.30"
+bb-config = { path = "../bb-config" }
+bb-helper = { path = "../bb-helper", default-features = false, features = ["fmt", "status"] }
+
+[dev-dependencies]
+serde_json = "1.0.150"
+
+[lints]
+workspace = true
