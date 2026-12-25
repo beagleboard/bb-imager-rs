@@ -127,3 +127,41 @@ impl RemoteSource {
         }
     }
 }
+
+#[derive(Debug, Clone)]
+pub enum SelectedImage {
+    LocalImage(bb_flasher::LocalImage),
+    RemoteImage(RemoteSource),
+}
+
+impl SelectedImage {
+    #[cfg(feature = "sd")]
+    pub fn into_archive_fn(
+        self,
+        tx: Option<std::sync::mpsc::SyncSender<f32>>,
+    ) -> Box<dyn FnOnce() -> io::Result<OsArchive>> {
+        match self {
+            SelectedImage::LocalImage(x) => Box::new(x.into_archive_fn(tx)),
+            SelectedImage::RemoteImage(x) => Box::new(x.into_archive_fn(tx)),
+        }
+    }
+
+    pub fn into_image_fn(self) -> Box<dyn FnOnce() -> io::Result<(OsImage, u64)> + Send> {
+        match self {
+            SelectedImage::LocalImage(x) => Box::new(x.into_image_fn()),
+            SelectedImage::RemoteImage(x) => Box::new(x.into_image_fn()),
+        }
+    }
+}
+
+impl From<RemoteSource> for SelectedImage {
+    fn from(value: RemoteSource) -> Self {
+        Self::RemoteImage(value)
+    }
+}
+
+impl From<bb_flasher::LocalImage> for SelectedImage {
+    fn from(value: bb_flasher::LocalImage) -> Self {
+        Self::LocalImage(value)
+    }
+}

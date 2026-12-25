@@ -1,14 +1,9 @@
-use std::io;
-
 use crate::BBImagerMessage;
 use bb_config::config;
-#[cfg(feature = "sd")]
-use bb_flasher::img::OsArchive;
-use bb_flasher::img::OsImage;
 use bb_flasher::{BBFlasherTarget, Destination, DownloadFlashingStatus};
 use bb_helper::fmt::pretty_bytes;
-use bb_imager_core::img::Bmap;
 use bb_imager_core::img::RemoteSource;
+use bb_imager_core::img::{Bmap, SelectedImage};
 use std::sync::{Arc, mpsc};
 use url::Url;
 
@@ -123,44 +118,6 @@ impl From<bb_imager_gui_ui::image_selection::ImageDetails> for BoardImage {
                 info_text,
             },
         }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub(crate) enum SelectedImage {
-    LocalImage(bb_flasher::LocalImage),
-    RemoteImage(RemoteSource),
-}
-
-impl SelectedImage {
-    #[cfg(feature = "sd")]
-    fn into_archive_fn(
-        self,
-        tx: Option<mpsc::SyncSender<f32>>,
-    ) -> Box<dyn FnOnce() -> io::Result<OsArchive>> {
-        match self {
-            SelectedImage::LocalImage(x) => Box::new(x.into_archive_fn(tx)),
-            SelectedImage::RemoteImage(x) => Box::new(x.into_archive_fn(tx)),
-        }
-    }
-
-    fn into_image_fn(self) -> Box<dyn FnOnce() -> io::Result<(OsImage, u64)> + Send> {
-        match self {
-            SelectedImage::LocalImage(x) => Box::new(x.into_image_fn()),
-            SelectedImage::RemoteImage(x) => Box::new(x.into_image_fn()),
-        }
-    }
-}
-
-impl From<RemoteSource> for SelectedImage {
-    fn from(value: RemoteSource) -> Self {
-        Self::RemoteImage(value)
-    }
-}
-
-impl From<bb_flasher::LocalImage> for SelectedImage {
-    fn from(value: bb_flasher::LocalImage) -> Self {
-        Self::LocalImage(value)
     }
 }
 
