@@ -2,6 +2,7 @@ use crate::BBImagerMessage;
 use bb_config::config;
 use bb_flasher::{BBFlasherTarget, Destination, DownloadFlashingStatus};
 use bb_helper::fmt::pretty_bytes;
+use bb_imager_core::customization::FlashingCustomization;
 use bb_imager_core::img::{Bmap, BoardImage, RemoteSource, SelectedImage};
 use std::sync::{Arc, mpsc};
 use url::Url;
@@ -381,93 +382,6 @@ pub(crate) const fn flasher_supported(flasher: config::Flasher) -> bool {
     }
 }
 
-#[derive(Clone, Debug)]
-pub(crate) enum FlashingCustomization {
-    NoneSd,
-    LinuxSdSysconfig(bb_imager_persistence::SdSysconfCustomization),
-    LinuxSdCloudInit(bb_imager_persistence::SdSysconfCustomization),
-    Bcf,
-    Msp430,
-    Zepto,
-}
-
-impl FlashingCustomization {
-    pub(crate) fn new(
-        flasher: config::Flasher,
-        img: &BoardImage,
-        app_config: &bb_imager_persistence::GuiConfiguration,
-    ) -> Self {
-        match flasher {
-            config::Flasher::SdCard | config::Flasher::SdCardNoBootloader
-                if img.init_format() == config::InitFormat::Sysconf =>
-            {
-                Self::LinuxSdSysconfig(app_config.sd_customization.sysconf.clone())
-            }
-            config::Flasher::SdCard | config::Flasher::SdCardNoBootloader
-                if img.init_format() == config::InitFormat::CloudInit =>
-            {
-                Self::LinuxSdCloudInit(app_config.sd_customization.sysconf.clone())
-            }
-            config::Flasher::SdCard
-            | config::Flasher::SdCardBootfs
-            | config::Flasher::SdCardNoBootloader => Self::NoneSd,
-            config::Flasher::BeagleConnectFreedom => Self::Bcf,
-            config::Flasher::Msp430Usb => Self::Msp430,
-            config::Flasher::Mspm0 => Self::Zepto,
-            _ => unimplemented!(),
-        }
-    }
-
-    /// What this customization will change on the flashed image.
-    pub(crate) fn modifications(&self) -> Box<[&'static str]> {
-        match self {
-            Self::LinuxSdSysconfig(x) => x.modifications().into(),
-            Self::LinuxSdCloudInit(x) => x.common_modifications().into(),
-            // Nothing is written for these, so there is nothing to report.
-            Self::NoneSd | Self::Msp430 | Self::Bcf | Self::Zepto => Box::default(),
-        }
-    }
-
-    #[cfg(feature = "sd")]
-    fn sd_customization(self) -> bb_flasher::sd::FlashingSdLinuxConfig {
-        match self {
-            FlashingCustomization::LinuxSdSysconfig(c) => {
-                bb_flasher::sd::FlashingSdLinuxConfig::sysconfig(
-                    c.hostname.as_deref(),
-                    c.timezone.as_deref(),
-                    c.keymap.as_deref(),
-                    c.user
-                        .as_ref()
-                        .map(|x| (x.username.as_ref(), x.password.as_ref())),
-                    c.wifi
-                        .as_ref()
-                        .map(|x| (x.ssid.as_ref(), x.password.as_ref())),
-                    c.ssh.as_deref(),
-                    c.usb_enable_dhcp,
-                )
-            }
-            FlashingCustomization::LinuxSdCloudInit(c) => {
-                bb_flasher::sd::FlashingSdLinuxConfig::cloud_init(
-                    c.hostname.as_deref(),
-                    c.timezone.as_deref(),
-                    c.keymap.as_deref(),
-                    c.user
-                        .as_ref()
-                        .map(|x| (x.username.as_ref(), x.password.as_ref())),
-                    c.wifi
-                        .as_ref()
-                        .map(|x| (x.ssid.as_ref(), x.password.as_ref())),
-                    c.ssh.as_deref(),
-                )
-            }
-            FlashingCustomization::NoneSd => bb_flasher::sd::FlashingSdLinuxConfig::none(),
-            FlashingCustomization::Bcf
-            | FlashingCustomization::Msp430
-            | FlashingCustomization::Zepto => unreachable!(),
-        }
-    }
-}
-
 /// Persisted values back into the page's `&'static str` tables; unknown
 /// timezone/keymap names read as unset.
 fn cloud_init_page(
@@ -510,39 +424,43 @@ fn cloud_init_persisted(
     }
 }
 
-impl From<&bb_imager_gui_ui::configuration::Customization> for FlashingCustomization {
-    fn from(value: &bb_imager_gui_ui::configuration::Customization) -> Self {
-        match value {
-            bb_imager_gui_ui::configuration::Customization::SysConfig(x) => {
-                Self::LinuxSdSysconfig(bb_imager_persistence::SdSysconfCustomization {
-                    usb_enable_dhcp: Some(x.usb_enable_dhcp),
-                    ..cloud_init_persisted(&x.common)
-                })
-            }
-            bb_imager_gui_ui::configuration::Customization::CloudInit(x) => {
-                Self::LinuxSdCloudInit(cloud_init_persisted(x))
-            }
+/// The Customize page's state as what gets written to the image.
+pub(crate) fn flashing_customization(
+    value: &bb_imager_gui_ui::configuration::Customization,
+) -> FlashingCustomization {
+    match value {
+        bb_imager_gui_ui::configuration::Customization::SysConfig(x) => {
+            FlashingCustomization::LinuxSdSysconfig(bb_imager_persistence::SdSysconfCustomization {
+                usb_enable_dhcp: Some(x.usb_enable_dhcp),
+                ..cloud_init_persisted(&x.common)
+            })
+        }
+        bb_imager_gui_ui::configuration::Customization::CloudInit(x) => {
+            FlashingCustomization::LinuxSdCloudInit(cloud_init_persisted(x))
         }
     }
 }
 
-impl From<FlashingCustomization> for bb_imager_gui_ui::configuration::Customization {
-    fn from(value: FlashingCustomization) -> Self {
-        match value {
-            FlashingCustomization::LinuxSdSysconfig(x) => {
-                Self::SysConfig(bb_imager_gui_ui::configuration::SysConfig {
-                    usb_enable_dhcp: x.usb_enable_dhcp.unwrap_or_default(),
-                    common: cloud_init_page(x),
-                })
-            }
-            FlashingCustomization::LinuxSdCloudInit(x) => Self::CloudInit(cloud_init_page(x)),
-            // [`no_customization`] answers `Some` for these, so the Customize
-            // page is skipped entirely and never has to render them.
-            FlashingCustomization::NoneSd
-            | FlashingCustomization::Bcf
-            | FlashingCustomization::Msp430
-            | FlashingCustomization::Zepto => panic!("No customization"),
+/// What gets written to the image, as the Customize page shows it.
+pub(crate) fn customization_page(
+    value: FlashingCustomization,
+) -> bb_imager_gui_ui::configuration::Customization {
+    use bb_imager_gui_ui::configuration::Customization;
+
+    match value {
+        FlashingCustomization::LinuxSdSysconfig(x) => {
+            Customization::SysConfig(bb_imager_gui_ui::configuration::SysConfig {
+                usb_enable_dhcp: x.usb_enable_dhcp.unwrap_or_default(),
+                common: cloud_init_page(x),
+            })
         }
+        FlashingCustomization::LinuxSdCloudInit(x) => Customization::CloudInit(cloud_init_page(x)),
+        // [`no_customization`] answers `Some` for these, so the Customize
+        // page is skipped entirely and never has to render them.
+        FlashingCustomization::NoneSd
+        | FlashingCustomization::Bcf
+        | FlashingCustomization::Msp430
+        | FlashingCustomization::Zepto => panic!("No customization"),
     }
 }
 
