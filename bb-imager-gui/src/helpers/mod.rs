@@ -659,7 +659,7 @@ fn cloud_init_page(
         keymap: value
             .keymap
             .as_deref()
-            .and_then(crate::constants::keymap_layout),
+            .and_then(bb_flasher::sd::keymap_layout),
         user: value.user.map(|u| (u.username, u.password)),
         wifi: value.wifi.map(|w| (w.ssid, w.password)),
         ssh: value.ssh.unwrap_or_default(),
