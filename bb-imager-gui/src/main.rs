@@ -40,7 +40,10 @@ fn main() -> iced::Result {
         .try_init()
         .expect("Failed to register tracing_subscriber");
 
-    tracing::info!("Resolved GUI keymap: {:?}", helpers::system_keymap());
+    tracing::info!(
+        "Resolved GUI keymap: {:?}",
+        bb_imager_core::locale::system_keymap()
+    );
 
     // Force using the low power gpu since this is not a GPU intensive application
     unsafe { std::env::set_var("WGPU_POWER_PREF", "low") };

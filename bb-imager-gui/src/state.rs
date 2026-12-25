@@ -503,10 +503,12 @@ impl CustomizeState {
             common,
             state: Box::new(bb_imager_gui_ui::configuration::State {
                 customization: ctx.customization.clone().into(),
-                default_username: helpers::default_user(),
-                default_timezone: helpers::system_timezone(),
-                default_keymap: helpers::system_keymap(),
-                timezones: widget::combo_box::State::new(helpers::timezones().to_vec()),
+                default_username: bb_imager_core::locale::default_user(),
+                default_timezone: bb_imager_core::locale::system_timezone(),
+                default_keymap: bb_imager_core::locale::system_keymap(),
+                timezones: widget::combo_box::State::new(
+                    bb_imager_core::locale::timezones().to_vec(),
+                ),
                 keymaps: widget::combo_box::State::new(bb_flasher::sd::KEYMAP_LAYOUTS.to_vec()),
             }),
             ctx,

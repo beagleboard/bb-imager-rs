@@ -273,17 +273,6 @@ fn dest_item_projects_a_row() {
     );
 }
 
-#[test]
-fn default_user_is_never_empty() {
-    assert!(!default_user().is_empty());
-}
-
-#[test]
-fn system_keymap_is_never_empty() {
-    // Falls back to "us" when the locale cannot be resolved.
-    assert!(!system_keymap().is_empty());
-}
-
 /// `SdCardNoBootloader` is an SD flasher in every respect except the bootfs
 /// archive, so it must offer the same destinations and file types. These
 /// matches end in a catch-all, so a missed variant panics at runtime rather
@@ -383,25 +372,6 @@ async fn plain_sd_image_ignores_the_boards_bootfs() {
         "a plain SD image must not pick up the board's bootfs: {failures:?}"
     );
     assert_eq!(std::fs::read(dst.path()).unwrap(), data);
-}
-
-#[test]
-fn timezone_resolves_known_names() {
-    assert_eq!(timezone("UTC"), Some("UTC"));
-    assert_eq!(timezone("Asia/Kolkata"), Some("Asia/Kolkata"));
-    assert!(!timezones().is_empty());
-}
-
-/// [`timezone`] uses `binary_search`, so the table must stay byte-sorted.
-#[test]
-fn timezones_sorted() {
-    assert!(timezones().is_sorted());
-}
-
-#[test]
-fn timezone_rejects_unknown_names() {
-    assert_eq!(timezone("Bogus/Zone"), None);
-    assert_eq!(timezone(""), None);
 }
 
 #[test]
