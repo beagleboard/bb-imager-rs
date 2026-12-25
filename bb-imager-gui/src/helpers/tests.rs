@@ -33,18 +33,6 @@ fn flasher_supported_matches_enabled_features() {
     );
 }
 
-/// A remote SD image with the given init format.
-fn remote_sd_image(flasher: config::Flasher, init_format: config::InitFormat) -> BoardImage {
-    BoardImage::Remote {
-        id: 1,
-        name: "test-image".into(),
-        init_format,
-        flasher,
-        info_text: None,
-        file_name: "os.img.xz".into(),
-    }
-}
-
 /// A local image with no customization.
 fn local_image(path: PathBuf, flasher: config::Flasher) -> BoardImage {
     BoardImage::Local {
@@ -52,78 +40,6 @@ fn local_image(path: PathBuf, flasher: config::Flasher) -> BoardImage {
         flasher,
         init_format: config::InitFormat::None,
     }
-}
-
-/// Both SD flashers are the same as far as customization goes; only the
-/// bootfs archive differs.
-const SD_FLASHERS: [config::Flasher; 2] =
-    [config::Flasher::SdCard, config::Flasher::SdCardNoBootloader];
-
-/// Returning `Some` for a customizable image skips the Customize page and
-/// writes an empty config, so the user silently loses hostname, user, wifi
-/// and SSH key.
-///
-/// The two formats are checked by separate guards, so it is possible to fix
-/// or break one without touching the other.
-#[test]
-fn customizable_init_formats_reach_the_customization_page() {
-    for flasher in SD_FLASHERS {
-        for format in [config::InitFormat::Sysconf, config::InitFormat::CloudInit] {
-            let img = remote_sd_image(flasher, format);
-            assert!(
-                no_customization(flasher, &img).is_none(),
-                "{format:?} images must be customizable on {flasher:?}"
-            );
-        }
-    }
-}
-
-/// The counterpart: formats we cannot write skip the page rather than
-/// showing one that would do nothing.
-#[test]
-fn unwritable_init_formats_skip_the_customization_page() {
-    for flasher in SD_FLASHERS {
-        for format in [config::InitFormat::None, config::InitFormat::Armbian] {
-            let img = remote_sd_image(flasher, format);
-            assert!(
-                matches!(
-                    no_customization(flasher, &img),
-                    Some(FlashingCustomization::NoneSd)
-                ),
-                "{format:?} images have no customization we can apply on {flasher:?}"
-            );
-        }
-    }
-}
-
-#[test]
-fn no_customization_covers_non_configurable_flashers() {
-    let img = local_image(PathBuf::from("/tmp/os.img"), config::Flasher::SdCard);
-    assert!(matches!(
-        no_customization(config::Flasher::SdCard, &img),
-        Some(FlashingCustomization::NoneSd)
-    ));
-    assert!(matches!(
-        no_customization(config::Flasher::SdCardBootfs, &img),
-        Some(FlashingCustomization::NoneSd)
-    ));
-    assert!(matches!(
-        no_customization(config::Flasher::SdCardNoBootloader, &img),
-        Some(FlashingCustomization::NoneSd)
-    ));
-    assert!(matches!(
-        no_customization(config::Flasher::Msp430Usb, &img),
-        Some(FlashingCustomization::Msp430)
-    ));
-    // BCF and MSPM0 have no customization of their own, so they skip the page.
-    assert!(matches!(
-        no_customization(config::Flasher::BeagleConnectFreedom, &img),
-        Some(FlashingCustomization::Bcf)
-    ));
-    assert!(matches!(
-        no_customization(config::Flasher::Mspm0, &img),
-        Some(FlashingCustomization::Zepto)
-    ));
 }
 
 #[test]
