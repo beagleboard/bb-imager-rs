@@ -4,7 +4,9 @@ use std::io::{Read, Write};
 use std::sync::mpsc;
 
 use bb_flasher::{
-    BBFlasherTarget, DownloadFlashingStatus, img::OsImage, sd::FlashingSdLinuxConfig,
+    BBFlasherTarget, DownloadFlashingStatus,
+    img::OsImage,
+    sd::{FlashingSdLinuxConfig, KEYMAP_LAYOUTS, keymap_layout},
 };
 use bb_flasher_sd::mock_sd::MockSd;
 use bb_helper::cancel::CancellationToken;
@@ -203,4 +205,31 @@ fn flash_wifi_writes_psk_into_gpt_boot_partition() {
 fn destinations() {
     let temp = bb_flasher::sd::Target::destinations(false);
     assert!(!temp.count() > 0);
+}
+
+/// [`keymap_layout`] looks entries up with `binary_search`, so new entries
+/// need to be inserted in byte order.
+#[test]
+fn keymap_layouts_sorted() {
+    assert!(KEYMAP_LAYOUTS.is_sorted());
+}
+
+#[test]
+fn keymap_layout_resolves_known_names() {
+    assert_eq!(keymap_layout("us"), Some("us"));
+    assert_eq!(keymap_layout("de"), Some("de"));
+    // First and last entries, to pin the search bounds.
+    assert_eq!(keymap_layout(KEYMAP_LAYOUTS[0]), Some(KEYMAP_LAYOUTS[0]));
+    let last = KEYMAP_LAYOUTS[KEYMAP_LAYOUTS.len() - 1];
+    assert_eq!(keymap_layout(last), Some(last));
+}
+
+/// A hand-edited config can name a layout that does not exist; it should
+/// read as unset rather than be forced into the picker.
+#[test]
+fn keymap_layout_rejects_unknown_names() {
+    assert_eq!(keymap_layout("not-a-layout"), None);
+    assert_eq!(keymap_layout(""), None);
+    // Matching is exact: the table is lowercase, locale regions are not.
+    assert_eq!(keymap_layout("US"), None);
 }

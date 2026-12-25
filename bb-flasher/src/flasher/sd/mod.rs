@@ -25,6 +25,22 @@ pub const KEYMAP_LAYOUTS: &[&str] = &[
     "ua", "us", "uz", "vn", "za",
 ];
 
+/// Resolve a keymap name to its entry in [`KEYMAP_LAYOUTS`].
+///
+/// Customization carries keymaps as `&'static str` borrowed from this table,
+/// while the persisted config stores a plain `String`. Loading a saved keymap
+/// back into the UI therefore has to come back through the table, or the field
+/// silently reads as unset.
+///
+/// Returns `None` for a name not in the table, which is what a hand-edited
+/// config file can contain.
+pub fn keymap_layout(name: &str) -> Option<&'static str> {
+    KEYMAP_LAYOUTS
+        .binary_search(&name)
+        .ok()
+        .map(|i| KEYMAP_LAYOUTS[i])
+}
+
 /// SD Card
 #[derive(Debug, Hash, PartialEq, Eq, Clone)]
 pub struct Target(bb_flasher_sd::Device);
