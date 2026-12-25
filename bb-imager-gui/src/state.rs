@@ -478,7 +478,8 @@ pub(crate) struct FlashingContext {
     /// Whether the Customize page is part of this flow.
     ///
     /// Decided once, when the destination is picked, so going back from Review
-    /// does not have to ask [`helpers::no_customization`] the same question a
+    /// does not have to ask
+    /// [`bb_imager_core::customization::no_customization`] the same question a
     /// second time and hope it answers consistently.
     pub(crate) has_customization: bool,
 }

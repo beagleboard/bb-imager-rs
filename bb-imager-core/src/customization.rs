@@ -90,3 +90,25 @@ impl FlashingCustomization {
         }
     }
 }
+
+/// Return customization enum variant for cases where no customization is present
+pub fn no_customization(
+    flasher: config::Flasher,
+    img: &BoardImage,
+) -> Option<FlashingCustomization> {
+    match flasher {
+        config::Flasher::SdCard | config::Flasher::SdCardNoBootloader
+            if img.init_format() == config::InitFormat::Sysconf
+                || img.init_format() == config::InitFormat::CloudInit =>
+        {
+            None
+        }
+        config::Flasher::SdCard
+        | config::Flasher::SdCardBootfs
+        | config::Flasher::SdCardNoBootloader => Some(FlashingCustomization::NoneSd),
+        config::Flasher::Msp430Usb => Some(FlashingCustomization::Msp430),
+        config::Flasher::BeagleConnectFreedom => Some(FlashingCustomization::Bcf),
+        config::Flasher::Mspm0 => Some(FlashingCustomization::Zepto),
+        _ => None,
+    }
+}

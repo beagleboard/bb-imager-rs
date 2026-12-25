@@ -561,7 +561,10 @@ impl BBImager {
 
                 // A flasher with nothing to configure skips the Customize page.
                 let (customization, has_customization) =
-                    match helpers::no_customization(flasher, &inner.selected_image.1) {
+                    match bb_imager_core::customization::no_customization(
+                        flasher,
+                        &inner.selected_image.1,
+                    ) {
                         Some(c) => (c, false),
                         None => (
                             bb_imager_core::customization::FlashingCustomization::new(
