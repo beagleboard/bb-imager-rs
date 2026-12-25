@@ -461,6 +461,7 @@ dependencies = [
  "bb-flasher",
  "bb-helper",
  "bb-imager-db",
+ "bb-imager-persistence",
  "directories",
  "jiff 1.1.1",
  "tempfile",

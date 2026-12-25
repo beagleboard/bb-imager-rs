@@ -474,7 +474,7 @@ pub(crate) struct FlashingContext {
     pub(crate) selected_image: (ImageId, bb_imager_core::img::BoardImage),
     /// Never empty, and unique.
     pub(crate) selected_dests: Box<[Destination]>,
-    pub(crate) customization: helpers::FlashingCustomization,
+    pub(crate) customization: bb_imager_core::customization::FlashingCustomization,
     /// Whether the Customize page is part of this flow.
     ///
     /// Decided once, when the destination is picked, so going back from Review
@@ -502,7 +502,7 @@ impl CustomizeState {
         Self {
             common,
             state: Box::new(bb_imager_gui_ui::configuration::State {
-                customization: ctx.customization.clone().into(),
+                customization: helpers::customization_page(ctx.customization.clone()),
                 default_username: bb_imager_core::locale::default_user(),
                 default_timezone: bb_imager_core::locale::system_timezone(),
                 default_keymap: bb_imager_core::locale::system_keymap(),

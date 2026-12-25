@@ -564,7 +564,7 @@ impl BBImager {
                     match helpers::no_customization(flasher, &inner.selected_image.1) {
                         Some(c) => (c, false),
                         None => (
-                            helpers::FlashingCustomization::new(
+                            bb_imager_core::customization::FlashingCustomization::new(
                                 flasher,
                                 &inner.selected_image.1,
                                 &inner.common.app_config,
@@ -592,11 +592,12 @@ impl BBImager {
             Self::Customize(mut inner) => {
                 // The page edits its own state, so the context only catches up
                 // here, on the way to Review.
-                inner.ctx.customization = (&inner.state.customization).into();
+                inner.ctx.customization =
+                    helpers::flashing_customization(&inner.state.customization);
 
                 let temp = match &inner.ctx.customization {
-                    helpers::FlashingCustomization::LinuxSdSysconfig(c)
-                    | helpers::FlashingCustomization::LinuxSdCloudInit(c) => {
+                    bb_imager_core::customization::FlashingCustomization::LinuxSdSysconfig(c)
+                    | bb_imager_core::customization::FlashingCustomization::LinuxSdCloudInit(c) => {
                         let mut temp = inner.common.app_config.sd_customization.clone();
                         temp.sysconf = c.clone();
                         inner.common.app_config.sd_customization = temp;

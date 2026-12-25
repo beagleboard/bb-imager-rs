@@ -410,22 +410,24 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
             }
             _ => panic!("Unexpected message"),
         },
-        BBImagerMessage::UiState(Message::Reset) => match state {
-            BBImager::Customize(inner) => {
-                // Reset through the persisted defaults, so platform-specific
-                // ones (USB DHCP on macOS) survive.
-                let default = bb_imager_persistence::SdSysconfCustomization::default();
-                inner.state.customization = match inner.state.customization {
+        BBImagerMessage::UiState(Message::Reset) => {
+            match state {
+                BBImager::Customize(inner) => {
+                    // Reset through the persisted defaults, so platform-specific
+                    // ones (USB DHCP on macOS) survive.
+                    let default = bb_imager_persistence::SdSysconfCustomization::default();
+                    inner.state.customization = match inner.state.customization {
                     bb_imager_gui_ui::configuration::Customization::SysConfig(_) => {
-                        crate::helpers::FlashingCustomization::LinuxSdSysconfig(default).into()
+                        helpers::customization_page(bb_imager_core::customization::FlashingCustomization::LinuxSdSysconfig(default))
                     }
                     bb_imager_gui_ui::configuration::Customization::CloudInit(_) => {
-                        crate::helpers::FlashingCustomization::LinuxSdCloudInit(default).into()
+                        helpers::customization_page(bb_imager_core::customization::FlashingCustomization::LinuxSdCloudInit(default))
                     }
                 };
+                }
+                _ => panic!("Unexpected message"),
             }
-            _ => panic!("Unexpected message"),
-        },
+        }
         BBImagerMessage::UiState(Message::FlashCancel)
             if matches!(state.active(), BBImager::Flashing(_)) =>
         {

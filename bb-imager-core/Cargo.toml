@@ -13,6 +13,7 @@ bb-downloader = { path = "../bb-downloader", default-features = false }
 bb-flasher = { path = "../bb-flasher", features = ["piped_image"], version = "0.2" }
 bb-helper = { path = "../bb-helper", features = ["file_stream"] }
 bb-imager-db = { path = "../bb-imager-db" }
+bb-imager-persistence = { path = "../bb-imager-persistence" }
 directories = "6.0"
 jiff = "1.1"
 tokio = { version = "1.52", default-features = false }

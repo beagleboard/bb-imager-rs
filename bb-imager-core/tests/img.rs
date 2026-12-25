@@ -1,16 +1,8 @@
-use std::path::PathBuf;
-
 use bb_config::config;
-use bb_imager_core::img::BoardImage;
 
-/// A local image with no customization.
-fn local_image(path: PathBuf, flasher: config::Flasher) -> BoardImage {
-    BoardImage::Local {
-        img: bb_flasher::LocalImage::new(path.into()),
-        flasher,
-        init_format: config::InitFormat::None,
-    }
-}
+mod common;
+
+use common::local_image;
 
 #[test]
 fn board_image_local_reads_file_metadata() {
