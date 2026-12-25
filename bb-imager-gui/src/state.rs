@@ -333,7 +333,7 @@ impl From<FlashingCancelState> for ChooseOsState {
 pub(crate) struct ChooseDestState {
     pub(crate) common: BBImagerCommon,
     pub(crate) selected_board: helpers::SelectedBoard,
-    pub(crate) selected_image: (ImageId, helpers::BoardImage),
+    pub(crate) selected_image: (ImageId, bb_imager_core::img::BoardImage),
     pub(crate) destinations: Box<[Destination]>,
     pub(crate) state: bb_imager_gui_ui::destination_selection::State,
 }
@@ -342,7 +342,7 @@ impl ChooseDestState {
     pub(crate) fn new(
         common: BBImagerCommon,
         selected_board: helpers::SelectedBoard,
-        selected_image: (ImageId, helpers::BoardImage),
+        selected_image: (ImageId, bb_imager_core::img::BoardImage),
     ) -> Self {
         // The image's own note wins over the board-wide one.
         let instruction = match selected_image.1.info_text() {
@@ -471,7 +471,7 @@ impl From<FlashingCancelState> for ChooseDestState {
 #[derive(Debug)]
 pub(crate) struct FlashingContext {
     pub(crate) selected_board: helpers::SelectedBoard,
-    pub(crate) selected_image: (ImageId, helpers::BoardImage),
+    pub(crate) selected_image: (ImageId, bb_imager_core::img::BoardImage),
     /// Never empty, and unique.
     pub(crate) selected_dests: Box<[Destination]>,
     pub(crate) customization: helpers::FlashingCustomization,

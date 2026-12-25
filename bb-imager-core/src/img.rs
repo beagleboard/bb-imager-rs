@@ -1,3 +1,4 @@
+use bb_config::config;
 #[cfg(feature = "sd")]
 use bb_flasher::img::OsArchive;
 use bb_flasher::img::OsImage;
@@ -163,5 +164,64 @@ impl From<RemoteSource> for SelectedImage {
 impl From<bb_flasher::LocalImage> for SelectedImage {
     fn from(value: bb_flasher::LocalImage) -> Self {
         Self::LocalImage(value)
+    }
+}
+
+#[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
+pub enum BoardImage {
+    Local {
+        img: bb_flasher::LocalImage,
+        flasher: config::Flasher,
+        init_format: config::InitFormat,
+    },
+    /// A catalog image. Only what the pages render is kept; the download url,
+    /// checksum, sizes and bmap are read back from the db by `flash`.
+    Remote {
+        id: i64,
+        name: Box<str>,
+        file_name: Box<str>,
+        flasher: config::Flasher,
+        init_format: config::InitFormat,
+        info_text: Option<Arc<str>>,
+    },
+}
+
+impl BoardImage {
+    pub const fn flasher(&self) -> config::Flasher {
+        match self {
+            BoardImage::Local { flasher, .. } | BoardImage::Remote { flasher, .. } => *flasher,
+        }
+    }
+
+    pub const fn init_format(&self) -> config::InitFormat {
+        match self {
+            BoardImage::Local { init_format, .. } | BoardImage::Remote { init_format, .. } => {
+                *init_format
+            }
+        }
+    }
+
+    pub fn info_text(&self) -> Option<&str> {
+        match self {
+            BoardImage::Remote { info_text, .. } => info_text.as_deref(),
+            BoardImage::Local { .. } => None,
+        }
+    }
+
+    pub fn file_name(&self) -> Option<String> {
+        match self {
+            Self::Local { img, .. } => img.file_name().map(|x| x.to_string_lossy().to_string()),
+            Self::Remote { file_name, .. } => Some(file_name.to_string()),
+        }
+    }
+}
+
+impl std::fmt::Display for BoardImage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BoardImage::Local { img, .. } => img.fmt(f),
+            BoardImage::Remote { name, .. } => name.fmt(f),
+        }
     }
 }

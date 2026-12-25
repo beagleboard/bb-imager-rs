@@ -2,8 +2,7 @@ use crate::BBImagerMessage;
 use bb_config::config;
 use bb_flasher::{BBFlasherTarget, Destination, DownloadFlashingStatus};
 use bb_helper::fmt::pretty_bytes;
-use bb_imager_core::img::RemoteSource;
-use bb_imager_core::img::{Bmap, SelectedImage};
+use bb_imager_core::img::{Bmap, BoardImage, RemoteSource, SelectedImage};
 use std::sync::{Arc, mpsc};
 use url::Url;
 
@@ -29,95 +28,35 @@ impl From<bb_imager_gui_ui::board_selection::BoardDetails> for SelectedBoard {
     }
 }
 
-#[derive(Debug, Clone)]
-#[allow(clippy::large_enum_variant)]
-pub(crate) enum BoardImage {
-    Local {
-        img: bb_flasher::LocalImage,
-        flasher: config::Flasher,
-        init_format: config::InitFormat,
-    },
-    /// A catalog image. Only what the pages render is kept; the download url,
-    /// checksum, sizes and bmap are read back from the db by [`flash`].
-    Remote {
-        id: i64,
-        name: Box<str>,
-        file_name: Box<str>,
-        flasher: config::Flasher,
-        init_format: config::InitFormat,
-        info_text: Option<Arc<str>>,
-    },
-}
-
-impl BoardImage {
-    pub(crate) const fn flasher(&self) -> config::Flasher {
-        match self {
-            BoardImage::Local { flasher, .. } | BoardImage::Remote { flasher, .. } => *flasher,
-        }
-    }
-
-    pub(crate) const fn init_format(&self) -> config::InitFormat {
-        match self {
-            BoardImage::Local { init_format, .. } | BoardImage::Remote { init_format, .. } => {
-                *init_format
-            }
-        }
-    }
-
-    pub(crate) fn info_text(&self) -> Option<&str> {
-        match self {
-            BoardImage::Remote { info_text, .. } => info_text.as_deref(),
-            BoardImage::Local { .. } => None,
-        }
-    }
-
-    pub(crate) fn file_name(&self) -> Option<String> {
-        match self {
-            Self::Local { img, .. } => img.file_name().map(|x| x.to_string_lossy().to_string()),
-            Self::Remote { file_name, .. } => Some(file_name.to_string()),
-        }
-    }
-}
-
-impl std::fmt::Display for BoardImage {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            BoardImage::Local { img, .. } => img.fmt(f),
-            BoardImage::Remote { name, .. } => name.fmt(f),
-        }
-    }
-}
-
-impl From<bb_imager_gui_ui::image_selection::ImageDetails> for BoardImage {
-    fn from(value: bb_imager_gui_ui::image_selection::ImageDetails) -> Self {
-        match value {
-            bb_imager_gui_ui::image_selection::ImageDetails::Local {
-                flasher,
-                path,
-                init_format,
-                ..
-            } => Self::Local {
-                img: bb_flasher::LocalImage::new(path),
-                flasher,
-                init_format,
-            },
-            bb_imager_gui_ui::image_selection::ImageDetails::Remote {
-                id,
-                title,
-                file_name,
-                flasher,
-                init_format,
-                info_text,
-                ..
-            } => Self::Remote {
-                id,
-                name: title,
-                file_name,
-                flasher,
-                init_format,
-                info_text,
-            },
-        }
+/// The picked image as the flash path needs it.
+pub(crate) fn board_image(value: bb_imager_gui_ui::image_selection::ImageDetails) -> BoardImage {
+    match value {
+        bb_imager_gui_ui::image_selection::ImageDetails::Local {
+            flasher,
+            path,
+            init_format,
+            ..
+        } => BoardImage::Local {
+            img: bb_flasher::LocalImage::new(path),
+            flasher,
+            init_format,
+        },
+        bb_imager_gui_ui::image_selection::ImageDetails::Remote {
+            id,
+            title,
+            file_name,
+            flasher,
+            init_format,
+            info_text,
+            ..
+        } => BoardImage::Remote {
+            id,
+            name: title,
+            file_name,
+            flasher,
+            init_format,
+            info_text,
+        },
     }
 }
 

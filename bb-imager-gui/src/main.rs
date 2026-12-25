@@ -529,7 +529,7 @@ impl BBImager {
                     Self::ChooseDest(state::ChooseDestState::new(
                         inner.common,
                         inner.selected_board,
-                        (img.id(), img.into()),
+                        (img.id(), helpers::board_image(img)),
                     )),
                     Task::none(),
                 )
