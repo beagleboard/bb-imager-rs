@@ -8,15 +8,16 @@ license.workspace = true
 publish = false
 
 [dependencies]
+anyhow = "1.0"
 bb-config = { path = "../bb-config" }
 bb-downloader = { path = "../bb-downloader", default-features = false }
 bb-flasher = { path = "../bb-flasher", features = ["piped_image"], version = "0.2" }
-bb-helper = { path = "../bb-helper", features = ["file_stream"] }
+bb-helper = { path = "../bb-helper", features = ["cancel", "file_stream", "reader_progress"] }
 bb-imager-db = { path = "../bb-imager-db" }
 bb-imager-persistence = { path = "../bb-imager-persistence" }
 directories = "6.0"
 jiff = "1.1"
-tokio = { version = "1.52", default-features = false }
+tokio = { version = "1.52", default-features = false, features = ["rt"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 tracing = "0.1"
 url = "2.5"
@@ -24,9 +25,16 @@ whoami = "2.1"
 
 [features]
 sd = ["bb-flasher/sd"]
+bcf_cc1352p7 = ["bb-flasher/bcf"]
+bcf_msp430 = ["bb-flasher/bcf_msp430"]
+zepto_uart = ["bb-flasher/mspm0_uart"]
+zepto_i2c = ["bb-flasher/mspm0_i2c"]
 
 [dev-dependencies]
+bb-flasher = { path = "../bb-flasher", features = ["static_hidraw"], version = "0.2" }
+bb-imager-db = { path = "../bb-imager-db", features = ["static"] }
 tempfile = "3.27"
+tokio = { version = "1.52", features = ["macros", "rt"] }
 
 [lints]
 workspace = true

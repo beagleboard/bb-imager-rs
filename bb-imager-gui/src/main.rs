@@ -439,7 +439,7 @@ impl BBImager {
             });
             let _guard = cancel.drop_guard();
 
-            let failures = helpers::flash(
+            let failures = bb_imager_core::flash::flash(
                 board,
                 img,
                 customization,
