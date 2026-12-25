@@ -14,10 +14,12 @@ bb-flasher = { path = "../bb-flasher", features = ["piped_image"], version = "0.
 bb-helper = { path = "../bb-helper", features = ["file_stream"] }
 bb-imager-db = { path = "../bb-imager-db" }
 directories = "6.0"
+jiff = "1.1"
 tokio = { version = "1.52", default-features = false }
 tokio-util = { version = "0.7", features = ["rt"] }
 tracing = "0.1"
 url = "2.5"
+whoami = "2.1"
 
 [features]
 sd = ["bb-flasher/sd"]

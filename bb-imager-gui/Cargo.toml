@@ -17,7 +17,6 @@ tracing = "0.1.44"
 tokio = { version = "1.52", default-features = false, features = ["macros", "time"] }
 webbrowser = "1.2.1"
 url = "2.5.9"
-whoami = "2.1"
 serde = { version = "1.0.228", features = ["derive", "rc"] }
 serde_json = "1.0.157"
 bb-downloader = { path = "../bb-downloader", default-features = false, features = ["json"] }
@@ -25,7 +24,6 @@ bb-config = { path = "../bb-config" }
 bb-helper = { path = "../bb-helper", features = ["cancel", "fmt", "reader_progress", "notification"] }
 semver = "1.0.28"
 anyhow = "1.0"
-jiff = "1.1"
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 bb-imager-gui-ui = { path = "../bb-imager-gui-ui" }
 bb-imager-core = { path = "../bb-imager-core" }

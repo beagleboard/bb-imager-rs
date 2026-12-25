@@ -462,10 +462,12 @@ dependencies = [
  "bb-helper",
  "bb-imager-db",
  "directories",
+ "jiff 1.1.1",
  "tokio",
  "tokio-util",
  "tracing",
  "url",
+ "whoami",
 ]
 
 [[package]]
@@ -497,7 +499,6 @@ dependencies = [
  "bb-imager-persistence",
  "embed-resource",
  "iced",
- "jiff 1.1.1",
  "rfd",
  "semver",
  "serde",
@@ -508,7 +509,6 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "webbrowser",
- "whoami",
 ]
 
 [[package]]
