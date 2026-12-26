@@ -72,6 +72,35 @@ pub fn format_destinations(filter: bool, search: Arc<str>) -> Box<[bb_flasher::s
         .collect()
 }
 
+/// Format every SD card at once.
+///
+/// Returns each card that failed, with its error.
+#[cfg(feature = "sd")]
+pub async fn format(
+    dsts: Box<[bb_flasher::sd::Target]>,
+) -> Vec<(bb_flasher::sd::Target, Box<str>)> {
+    let mut set = tokio::task::JoinSet::new();
+
+    for d in dsts {
+        set.spawn_blocking(move || {
+            let res = bb_flasher::sd::FormatFlasher::new(d.clone()).flash();
+            (d, res)
+        });
+    }
+
+    let mut failures = Vec::new();
+
+    while let Some(res) = set.join_next().await {
+        let (d, res) = res.unwrap();
+        if let Err(e) = res {
+            tracing::error!("Formatting {d} failed with error: {e:#?}");
+            failures.push((d, e.to_string().into()));
+        }
+    }
+
+    failures
+}
+
 /// Flash every destination, reporting each one's progress on `chan`, tagged with its index in
 /// `dsts`.
 ///

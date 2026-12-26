@@ -356,25 +356,7 @@ impl BBImager {
 
         Task::perform(
             async move {
-                let mut set = tokio::task::JoinSet::new();
-
-                for d in dsts {
-                    set.spawn_blocking(move || {
-                        let res = bb_flasher::sd::FormatFlasher::new(d.clone()).flash();
-                        (d, res)
-                    });
-                }
-
-                let mut failures = Vec::new();
-
-                while let Some(res) = set.join_next().await {
-                    let (d, res) = res.unwrap();
-                    if let Err(e) = res {
-                        tracing::error!("Formatting {d} failed with error: {e:#?}");
-                        failures.push((d, e.to_string().into()));
-                    }
-                }
-
+                let failures = bb_imager_core::flash::format(dsts).await;
                 if failures.is_empty() {
                     Ok(())
                 } else {
