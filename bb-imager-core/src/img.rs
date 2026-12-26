@@ -1,4 +1,5 @@
 use bb_config::config;
+use bb_flasher::BBFlasherTarget;
 #[cfg(feature = "sd")]
 use bb_flasher::img::OsArchive;
 use bb_flasher::img::OsImage;
@@ -223,5 +224,21 @@ impl std::fmt::Display for BoardImage {
             BoardImage::Local { img, .. } => img.fmt(f),
             BoardImage::Remote { name, .. } => name.fmt(f),
         }
+    }
+}
+
+pub const fn file_filter(flasher: config::Flasher) -> &'static [&'static str] {
+    match flasher {
+        #[cfg(feature = "sd")]
+        config::Flasher::SdCard
+        | config::Flasher::SdCardBootfs
+        | config::Flasher::SdCardNoBootloader => bb_flasher::sd::Target::FILE_TYPES,
+        #[cfg(feature = "bcf_cc1352p7")]
+        config::Flasher::BeagleConnectFreedom => bb_flasher::bcf::cc1352p7::Target::FILE_TYPES,
+        #[cfg(feature = "bcf_msp430")]
+        config::Flasher::Msp430Usb => bb_flasher::bcf::msp430::Target::FILE_TYPES,
+        #[cfg(any(feature = "zepto_uart", feature = "zepto_i2c"))]
+        config::Flasher::Mspm0 => bb_flasher::mspm0::Target::FILE_TYPES,
+        _ => unimplemented!(),
     }
 }

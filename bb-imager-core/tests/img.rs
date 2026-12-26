@@ -17,3 +17,19 @@ fn board_image_local_reads_file_metadata() {
     assert_eq!(img.init_format(), config::InitFormat::None);
     assert!(img.file_name().is_some_and(|n| !n.is_empty()));
 }
+
+/// `SdCardNoBootloader` is an SD flasher in every respect except the bootfs
+/// archive, so it must offer the same destinations and file types. These
+/// matches end in a catch-all, so a missed variant panics at runtime rather
+/// than failing to compile.
+#[cfg(feature = "sd")]
+#[test]
+fn no_bootloader_flasher_behaves_like_sd_card() {
+    assert_eq!(
+        bb_imager_core::img::file_filter(config::Flasher::SdCardNoBootloader),
+        bb_imager_core::img::file_filter(config::Flasher::SdCard)
+    );
+    // Enumeration hits the same catch-all; the call itself is the assertion.
+    let _ =
+        bb_imager_core::flash::destinations(config::Flasher::SdCardNoBootloader, false, "".into());
+}

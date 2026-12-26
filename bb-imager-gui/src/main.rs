@@ -305,7 +305,7 @@ impl BBImager {
                             interval.tick().await;
                             let search = search_text.clone();
                             let dest = blocking_future(move || {
-                                helpers::destinations(flasher, filter, search)
+                                bb_imager_core::flash::destinations(flasher, filter, search)
                             })
                             .await;
 
@@ -331,7 +331,7 @@ impl BBImager {
                             interval.tick().await;
                             let search = search_text.clone();
                             let dest = blocking_future(move || {
-                                helpers::format_destinations(filter, search)
+                                bb_imager_core::flash::format_destinations(filter, search)
                             })
                             .await;
 
