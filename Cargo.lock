@@ -456,6 +456,7 @@ dependencies = [
 name = "bb-imager-core"
 version = "1.0.23"
 dependencies = [
+ "anyhow",
  "bb-config",
  "bb-downloader",
  "bb-flasher",
@@ -489,7 +490,6 @@ dependencies = [
 name = "bb-imager-gui"
 version = "1.0.23"
 dependencies = [
- "anyhow",
  "bb-config",
  "bb-downloader",
  "bb-flasher",
@@ -505,7 +505,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",

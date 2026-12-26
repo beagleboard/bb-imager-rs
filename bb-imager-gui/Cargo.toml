@@ -23,15 +23,11 @@ bb-downloader = { path = "../bb-downloader", default-features = false, features 
 bb-config = { path = "../bb-config" }
 bb-helper = { path = "../bb-helper", features = ["cancel", "fmt", "reader_progress", "notification"] }
 semver = "1.0.28"
-anyhow = "1.0"
 bb-iced-widgets = { path = "../bb-iced-widgets" }
 bb-imager-gui-ui = { path = "../bb-imager-gui-ui" }
 bb-imager-core = { path = "../bb-imager-core" }
 bb-imager-db = { path = "../bb-imager-db" }
 bb-imager-persistence = { path = "../bb-imager-persistence" }
-
-[dev-dependencies]
-tempfile = "3.27"
 
 [build-dependencies]
 embed-resource = "3.0"
@@ -45,17 +41,17 @@ bb-flasher = { path = "../bb-flasher", features = ["sd_macos_authopen"] }
 [features]
 default = ["static", "bcf_cc1352p7", "zepto_uart", "sd", "bcf_msp430"]
 sd = ["bb-flasher/sd", "bb-imager-core/sd"]
-bcf_cc1352p7 = ["bb-flasher/bcf"]
+bcf_cc1352p7 = ["bb-flasher/bcf", "bb-imager-core/bcf_cc1352p7"]
 # GUI requires the base board support for any sub soc firmware
-bcf_msp430 = ["bb-flasher/bcf_msp430", "bcf_cc1352p7"]
+bcf_msp430 = ["bb-flasher/bcf_msp430", "bb-imager-core/bcf_msp430", "bcf_cc1352p7"]
 # Handle application updates
 updater = []
 # Built by the Flatpak/snap packages: show the first-run udev notice.
 sandboxed = []
 static = ["bb-imager-db/static", "bb-flasher/static", "bb-downloader/rustls"]
 system-deps = ["bb-downloader/native-tls"]
-zepto_uart = ["bb-flasher/mspm0_uart"]
-zepto_i2c = ["bb-flasher/mspm0_i2c"]
+zepto_uart = ["bb-flasher/mspm0_uart", "bb-imager-core/zepto_uart"]
+zepto_i2c = ["bb-flasher/mspm0_i2c", "bb-imager-core/zepto_i2c"]
 pre-release = ["bb-imager-gui-ui/pre-release"]
 static-hidraw = ["bb-flasher/static_hidraw"]
 shared-hidraw = ["bb-flasher/shared_hidraw"]
