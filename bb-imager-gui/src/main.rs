@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use bb_imager_core::app::config_path;
 use iced::{Subscription, Task, futures::SinkExt, widget};
 use message::BBImagerMessage;
 use tokio::time::interval;
@@ -140,16 +139,7 @@ impl BBImager {
     }
 
     fn new() -> (Self, Task<BBImagerMessage>) {
-        let app_config = config_path()
-            .ok_or(std::io::ErrorKind::NotFound.into())
-            .and_then(|p| bb_imager_persistence::GuiConfiguration::load(&p))
-            .inspect_err(|e| {
-                // A missing file is just a first run.
-                if e.kind() != std::io::ErrorKind::NotFound {
-                    tracing::warn!("Failed to load GUI configuration, using defaults: {e}");
-                }
-            })
-            .unwrap_or_default();
+        let app_config = bb_imager_core::app::load_config();
 
         let downloader = bb_imager_core::app::downloader().unwrap();
 
@@ -620,7 +610,7 @@ impl BBImager {
                 let task = {
                     let config = inner.common.app_config.clone();
                     Task::future(blocking_future(move || {
-                        if let Err(e) = config.save(&config_path().unwrap()) {
+                        if let Err(e) = bb_imager_core::app::save_config(&config) {
                             tracing::error!("Failed to save config: {e}");
                         }
                         BBImagerMessage::Null

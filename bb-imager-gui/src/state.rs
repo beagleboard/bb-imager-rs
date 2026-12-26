@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use bb_config::config;
-use bb_imager_core::app::{config_path, log_file_path, project_dirs};
+use bb_imager_core::app::{log_file_path, project_dirs};
 use iced::{Task, widget};
 
 #[cfg(feature = "sd")]
@@ -519,7 +519,7 @@ impl CustomizeState {
     pub(crate) fn save_app_config(&self) -> Task<BBImagerMessage> {
         let config = self.common.app_config.clone();
         Task::future(blocking_future(move || {
-            if let Err(e) = config.save(&config_path().unwrap()) {
+            if let Err(e) = bb_imager_core::app::save_config(&config) {
                 tracing::error!("Failed to save config: {e}");
             }
             BBImagerMessage::Null
