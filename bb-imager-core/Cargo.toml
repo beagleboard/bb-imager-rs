@@ -10,7 +10,7 @@ publish = false
 [dependencies]
 anyhow = "1.0"
 bb-config = { path = "../bb-config" }
-bb-downloader = { path = "../bb-downloader", default-features = false }
+bb-downloader = { path = "../bb-downloader", default-features = false, features = ["json"] }
 bb-flasher = { path = "../bb-flasher", features = ["piped_image"], version = "0.2" }
 bb-helper = { path = "../bb-helper", features = ["cancel", "file_stream", "reader_progress"] }
 bb-imager-db = { path = "../bb-imager-db" }

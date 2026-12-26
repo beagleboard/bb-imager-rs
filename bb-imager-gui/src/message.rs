@@ -24,7 +24,7 @@ pub(crate) enum BBImagerMessage {
     Null,
 
     /// Config related options
-    ExtendConfig((i64, bb_config::Config)),
+    RemoteConfigAdded(i64),
     ResolveRemoteSubitemItem {
         item: Box<[bb_config::config::OsListItem]>,
         target: i64,
@@ -239,18 +239,8 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
             });
             return helpers::fetch_images(&common.downloader, iter);
         }
-        BBImagerMessage::ExtendConfig((u, c)) => {
-            tracing::debug!("Update Config: {:#?}", c);
-
-            let db = state.common().db.clone();
-            let db_task = Task::perform(blocking_future(move || db.add_config(c, Some(u))), |x| {
-                if let Err(e) = x {
-                    tracing::error!("Failed to merge config {e}");
-                }
-                BBImagerMessage::Null
-            });
-
-            let tail_tasks = match state {
+        BBImagerMessage::RemoteConfigAdded(id) => {
+            return match state {
                 // If we are in ChooseBoard page, update the board list
                 BBImager::ChooseBoard(inner) => Task::batch([
                     inner.common.fetch_board_images(),
@@ -262,7 +252,8 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                     let downloader = inner.common.downloader.clone();
 
                     let remote_items_fetch = Task::future(blocking_future(move || {
-                        db.os_remote_sublists_by_remote_config(board_id, u).unwrap()
+                        db.os_remote_sublists_by_remote_config(board_id, id)
+                            .unwrap()
                     }))
                     .then(move |items| {
                         let dl = downloader.clone();
@@ -273,9 +264,6 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                 }
                 _ => state.common().fetch_board_images(),
             };
-
-            // We want fetch board images to run after the config has been added
-            return db_task.chain(tail_tasks);
         }
         BBImagerMessage::ResolveRemoteSubitemItem { item, target } => {
             let db = state.common().db.clone();
@@ -702,17 +690,17 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
             let config_fetch_task = Task::future(blocking_future(move || {
                 let configs = db.remote_configs().unwrap();
                 let tasks = configs.into_iter().map(move |(i, u)| {
-                    let dc = downloader.clone();
-                    let u_clone = u.clone();
                     Task::perform(
-                        async move {
-                            let res = dc.download_json_no_cache(u_clone).await?;
-                            Ok((i, res))
-                        },
-                        move |x: std::io::Result<(i64, bb_config::config::Config)>| match x {
-                            Ok(y) => BBImagerMessage::ExtendConfig(y),
+                        bb_imager_core::catalog::add_remote_config(
+                            db.clone(),
+                            downloader.clone(),
+                            i,
+                            u.clone(),
+                        ),
+                        move |x| match x {
+                            Ok(_) => BBImagerMessage::RemoteConfigAdded(i),
                             Err(e) => {
-                                tracing::error!("Failed to fetch config: {e} {u}");
+                                tracing::error!("Failed to add config: {e} {u}");
                                 BBImagerMessage::Null
                             }
                         },
