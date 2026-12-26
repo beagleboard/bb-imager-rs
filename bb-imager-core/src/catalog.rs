@@ -15,3 +15,19 @@ pub async fn add_remote_config(
         .unwrap()
         .map_err(Into::into)
 }
+
+/// Download remote sublist `id` from `url` and store its items in `db`.
+pub async fn resolve_remote_sublist(
+    db: bb_imager_db::Db,
+    downloader: bb_downloader::Downloader,
+    id: i64,
+    url: Url,
+) -> std::io::Result<()> {
+    let items: Box<[bb_config::config::OsListItem]> =
+        downloader.download_json_no_cache(url).await?;
+
+    tokio::task::spawn_blocking(move || db.os_remote_sublist_resolve(id, &items).unwrap())
+        .await
+        .unwrap();
+    Ok(())
+}

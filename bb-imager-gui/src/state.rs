@@ -233,22 +233,24 @@ impl ChooseOsState {
         pos: Option<i64>,
     ) -> Task<BBImagerMessage> {
         let db = self.common.db.clone();
+        let query_db = db.clone();
         let downloader = self.common.downloader.clone();
 
         Task::future(blocking_future(move || {
-            db.os_remote_sublists(board_id, pos).unwrap()
+            query_db.os_remote_sublists(board_id, pos).unwrap()
         }))
-        .then(move |items| helpers::fetch_remote_subitems(items, downloader.clone()))
+        .then(move |items| helpers::fetch_remote_subitems(items, db.clone(), downloader.clone()))
     }
 
     pub(crate) fn resolve_all_remote_sublists(&self, board_id: i64) -> Task<BBImagerMessage> {
         let db = self.common.db.clone();
+        let query_db = db.clone();
         let downloader = self.common.downloader.clone();
 
         Task::future(blocking_future(move || {
-            db.os_remote_sublists_by_board(board_id).unwrap()
+            query_db.os_remote_sublists_by_board(board_id).unwrap()
         }))
-        .then(move |items| helpers::fetch_remote_subitems(items, downloader.clone()))
+        .then(move |items| helpers::fetch_remote_subitems(items, db.clone(), downloader.clone()))
     }
 
     pub(crate) fn refresh_image_list(&self) -> Task<BBImagerMessage> {
