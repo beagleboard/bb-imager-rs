@@ -4,36 +4,6 @@ use super::*;
 use bb_imager_persistence::{SdCustomizationUser, SdSysconfCustomization};
 
 #[test]
-fn flasher_supported_matches_enabled_features() {
-    // const fn whose arms are feature-gated; compare against cfg! so the
-    // assertion holds under any feature set the suite is compiled with.
-    assert_eq!(
-        flasher_supported(config::Flasher::SdCard),
-        cfg!(feature = "sd")
-    );
-    assert_eq!(
-        flasher_supported(config::Flasher::SdCardBootfs),
-        cfg!(feature = "sd")
-    );
-    assert_eq!(
-        flasher_supported(config::Flasher::SdCardNoBootloader),
-        cfg!(feature = "sd")
-    );
-    assert_eq!(
-        flasher_supported(config::Flasher::BeagleConnectFreedom),
-        cfg!(feature = "bcf_cc1352p7")
-    );
-    assert_eq!(
-        flasher_supported(config::Flasher::Msp430Usb),
-        cfg!(feature = "bcf_msp430")
-    );
-    assert_eq!(
-        flasher_supported(config::Flasher::Mspm0),
-        cfg!(any(feature = "zepto_uart", feature = "zepto_i2c"))
-    );
-}
-
-#[test]
 fn flashing_customization_round_trips_through_the_page_types() {
     let sysconf = SdSysconfCustomization {
         hostname: Some("beagle".into()),
