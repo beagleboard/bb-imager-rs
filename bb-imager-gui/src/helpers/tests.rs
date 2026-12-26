@@ -69,18 +69,3 @@ fn dest_item_projects_a_row() {
         "a row is keyed by the destination's identifier"
     );
 }
-
-/// `SdCardNoBootloader` is an SD flasher in every respect except the bootfs
-/// archive, so it must offer the same destinations and file types. These
-/// matches end in a catch-all, so a missed variant panics at runtime rather
-/// than failing to compile.
-#[cfg(feature = "sd")]
-#[test]
-fn no_bootloader_flasher_behaves_like_sd_card() {
-    assert_eq!(
-        file_filter(config::Flasher::SdCardNoBootloader),
-        file_filter(config::Flasher::SdCard)
-    );
-    // Enumeration hits the same catch-all; the call itself is the assertion.
-    let _ = destinations(config::Flasher::SdCardNoBootloader, false, "".into());
-}

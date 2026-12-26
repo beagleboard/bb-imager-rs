@@ -145,7 +145,7 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
         BBImagerMessage::UiState(Message::SelectOs(id)) => match state {
             BBImager::ChooseOs(inner) => match id {
                 ImageId::Local(flasher) => {
-                    let extensions = helpers::file_filter(flasher);
+                    let extensions = bb_imager_core::img::file_filter(flasher);
 
                     return Task::perform(
                         async move {

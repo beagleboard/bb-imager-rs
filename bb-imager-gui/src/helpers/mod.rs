@@ -1,6 +1,5 @@
 use crate::BBImagerMessage;
-use bb_config::config;
-use bb_flasher::{BBFlasherTarget, Destination};
+use bb_flasher::Destination;
 use bb_helper::fmt::pretty_bytes;
 use bb_imager_core::customization::FlashingCustomization;
 use bb_imager_core::img::BoardImage;
@@ -58,68 +57,6 @@ pub(crate) fn board_image(value: bb_imager_gui_ui::image_selection::ImageDetails
             init_format,
             info_text,
         },
-    }
-}
-
-pub(crate) fn destinations(
-    flasher: config::Flasher,
-    filter: bool,
-    search: Arc<str>,
-) -> Box<[Destination]> {
-    let filter_func = move |t: &Destination| {
-        search.is_empty() || t.to_string().to_lowercase().contains(search.as_ref())
-    };
-
-    match flasher {
-        #[cfg(feature = "sd")]
-        config::Flasher::SdCard
-        | config::Flasher::SdCardBootfs
-        | config::Flasher::SdCardNoBootloader => bb_flasher::sd::Target::destinations(filter)
-            .map(Destination::SdCard)
-            .filter(filter_func)
-            .collect(),
-        #[cfg(feature = "bcf_cc1352p7")]
-        config::Flasher::BeagleConnectFreedom => {
-            bb_flasher::bcf::cc1352p7::Target::destinations(filter)
-                .map(Destination::BeagleConnectFreedom)
-                .filter(filter_func)
-                .collect()
-        }
-        #[cfg(feature = "bcf_msp430")]
-        config::Flasher::Msp430Usb => bb_flasher::bcf::msp430::Target::destinations(filter)
-            .map(Destination::Msp430)
-            .filter(filter_func)
-            .collect(),
-        #[cfg(any(feature = "zepto_uart", feature = "zepto_i2c"))]
-        config::Flasher::Mspm0 => bb_flasher::mspm0::Target::destinations(filter)
-            .map(Destination::Mspm0)
-            .filter(filter_func)
-            .collect(),
-        _ => unimplemented!(),
-    }
-}
-
-/// SD cards that can be formatted, matching `search` like [`destinations`].
-#[cfg(feature = "sd")]
-pub(crate) fn format_destinations(filter: bool, search: Arc<str>) -> Box<[bb_flasher::sd::Target]> {
-    bb_flasher::sd::Target::destinations(filter)
-        .filter(|t| search.is_empty() || t.to_string().to_lowercase().contains(search.as_ref()))
-        .collect()
-}
-
-pub(crate) fn file_filter(flasher: config::Flasher) -> &'static [&'static str] {
-    match flasher {
-        #[cfg(feature = "sd")]
-        config::Flasher::SdCard
-        | config::Flasher::SdCardBootfs
-        | config::Flasher::SdCardNoBootloader => bb_flasher::sd::Target::FILE_TYPES,
-        #[cfg(feature = "bcf_cc1352p7")]
-        config::Flasher::BeagleConnectFreedom => bb_flasher::bcf::cc1352p7::Target::FILE_TYPES,
-        #[cfg(feature = "bcf_msp430")]
-        config::Flasher::Msp430Usb => bb_flasher::bcf::msp430::Target::FILE_TYPES,
-        #[cfg(any(feature = "zepto_uart", feature = "zepto_i2c"))]
-        config::Flasher::Mspm0 => bb_flasher::mspm0::Target::FILE_TYPES,
-        _ => unimplemented!(),
     }
 }
 
