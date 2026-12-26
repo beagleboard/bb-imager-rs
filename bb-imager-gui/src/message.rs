@@ -25,10 +25,7 @@ pub(crate) enum BBImagerMessage {
 
     /// Config related options
     RemoteConfigAdded(i64),
-    ResolveRemoteSubitemItem {
-        item: Box<[bb_config::config::OsListItem]>,
-        target: i64,
-    },
+    RemoteSublistResolved(i64),
 
     /// A new version of application is available
     UpdateAvailable(semver::Version),
@@ -249,15 +246,17 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                 BBImager::ChooseOs(inner) => {
                     let board_id = inner.selected_board.id;
                     let db = inner.common.db.clone();
+                    let query_db = db.clone();
                     let downloader = inner.common.downloader.clone();
 
                     let remote_items_fetch = Task::future(blocking_future(move || {
-                        db.os_remote_sublists_by_remote_config(board_id, id)
+                        query_db
+                            .os_remote_sublists_by_remote_config(board_id, id)
                             .unwrap()
                     }))
                     .then(move |items| {
                         let dl = downloader.clone();
-                        helpers::fetch_remote_subitems(items, dl)
+                        helpers::fetch_remote_subitems(items, db.clone(), dl)
                     });
 
                     Task::batch([inner.common.fetch_board_images(), remote_items_fetch])
@@ -265,9 +264,8 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                 _ => state.common().fetch_board_images(),
             };
         }
-        BBImagerMessage::ResolveRemoteSubitemItem { item, target } => {
-            let db = state.common().db.clone();
-            let tail = match &state {
+        BBImagerMessage::RemoteSublistResolved(target) => {
+            return match &state {
                 BBImager::ChooseOs(inner) => Task::batch([
                     // Fetch all children remote subitems.
                     inner.resolve_remote_sublists(inner.selected_board.id, Some(target)),
@@ -276,12 +274,6 @@ pub(crate) fn update(state: &mut BBImager, message: BBImagerMessage) -> Task<BBI
                 ]),
                 _ => Task::none(),
             };
-
-            return Task::future(blocking_future(move || {
-                db.os_remote_sublist_resolve(target, &item).unwrap();
-                BBImagerMessage::Null
-            }))
-            .chain(tail);
         }
         BBImagerMessage::UpdateAvailable(x) => {
             return show_notification(format!("A new version of application is available {}", x));

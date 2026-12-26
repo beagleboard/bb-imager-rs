@@ -198,18 +198,19 @@ pub(crate) fn fetch_images(
 
 pub(crate) fn fetch_remote_subitems(
     items: impl IntoIterator<Item = (i64, Url)>,
+    db: bb_imager_db::Db,
     downloader: bb_downloader::Downloader,
 ) -> iced::Task<BBImagerMessage> {
     let temp = items.into_iter().map(move |(id, url)| {
-        let url_clone = url.clone();
-        let dl = downloader.clone();
         iced::Task::perform(
-            async move { dl.download_json_no_cache(url_clone).await },
+            bb_imager_core::catalog::resolve_remote_sublist(
+                db.clone(),
+                downloader.clone(),
+                id,
+                url.clone(),
+            ),
             move |x| match x {
-                Ok(json) => BBImagerMessage::ResolveRemoteSubitemItem {
-                    item: json,
-                    target: id,
-                },
+                Ok(_) => BBImagerMessage::RemoteSublistResolved(id),
                 Err(e) => {
                     tracing::error!("Failed to get remote item {}: {e}", url.as_str());
                     BBImagerMessage::Null
