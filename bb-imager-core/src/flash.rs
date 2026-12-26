@@ -8,6 +8,22 @@ use bb_flasher::{Destination, DownloadFlashingStatus};
 use crate::customization::FlashingCustomization;
 use crate::img::{Bmap, BoardImage, RemoteSource, SelectedImage};
 
+pub const fn flasher_supported(flasher: config::Flasher) -> bool {
+    match flasher {
+        #[cfg(feature = "sd")]
+        config::Flasher::SdCard
+        | config::Flasher::SdCardBootfs
+        | config::Flasher::SdCardNoBootloader => true,
+        #[cfg(feature = "bcf_cc1352p7")]
+        config::Flasher::BeagleConnectFreedom => true,
+        #[cfg(feature = "bcf_msp430")]
+        config::Flasher::Msp430Usb => true,
+        #[cfg(any(feature = "zepto_uart", feature = "zepto_i2c"))]
+        config::Flasher::Mspm0 => true,
+        _ => false,
+    }
+}
+
 /// Flash every destination, reporting each one's progress on `chan`, tagged with its index in
 /// `dsts`.
 ///

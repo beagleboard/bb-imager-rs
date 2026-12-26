@@ -153,7 +153,7 @@ impl BBImager {
 
         let downloader = bb_imager_core::app::downloader().unwrap();
 
-        let db = bb_imager_db::Db::new(helpers::flasher_supported).unwrap();
+        let db = bb_imager_db::Db::new(bb_imager_core::flash::flasher_supported).unwrap();
 
         let common = BBImagerCommon {
             app_config,

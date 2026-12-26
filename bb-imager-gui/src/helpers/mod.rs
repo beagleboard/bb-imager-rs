@@ -123,22 +123,6 @@ pub(crate) fn file_filter(flasher: config::Flasher) -> &'static [&'static str] {
     }
 }
 
-pub(crate) const fn flasher_supported(flasher: config::Flasher) -> bool {
-    match flasher {
-        #[cfg(feature = "sd")]
-        config::Flasher::SdCard
-        | config::Flasher::SdCardBootfs
-        | config::Flasher::SdCardNoBootloader => true,
-        #[cfg(feature = "bcf_cc1352p7")]
-        config::Flasher::BeagleConnectFreedom => true,
-        #[cfg(feature = "bcf_msp430")]
-        config::Flasher::Msp430Usb => true,
-        #[cfg(any(feature = "zepto_uart", feature = "zepto_i2c"))]
-        config::Flasher::Mspm0 => true,
-        _ => false,
-    }
-}
-
 /// Persisted values back into the page's `&'static str` tables; unknown
 /// timezone/keymap names read as unset.
 fn cloud_init_page(
