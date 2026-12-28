@@ -242,10 +242,13 @@ _check_cli:
 _check_gui_common:
 	$(_CARGO_CHECK) --all-features -p bb-config -p bb-downloader
 
-_check_gui: _check_gui_common
-	$(_CARGO_CHECK) --all-features -p bb-iced-widgets -p bb-imager-gui-ui -p bb-os-list-generator -p bb-imager-db -p bb-imager-persistence -p bb-imager-core
+_check_gui_common_unpublished:
+	$(_CARGO_CHECK) --all-features -p bb-imager-db -p bb-imager-persistence -p bb-imager-core
+
+_check_gui: _check_gui_common _check_gui_common_unpublished
+	$(_CARGO_CHECK) --all-features -p bb-iced-widgets -p bb-imager-gui-ui -p bb-os-list-generator
 	$(_CARGO_CHECK) $(_CARGO_CHECK_NON_WORKSPACE_FLAGS) -p bb-imager-gui ${_RUST_ARGS_GUI} --features updater,zepto_i2c,pre-release
-	
+
 ## housekeeping: fmt-check: Check formatting of all crates.
 .PHONY: fmt-check
 fmt-check:
@@ -339,7 +342,7 @@ endif
 	$(info Showing Diff)
 	git diff
 	@while [ -z "$$CONTINUE" ]; do \
-        	read -r -p "Create git commit and tag [y/N]: " CONTINUE; \
+               read -r -p "Create git commit and tag [y/N]: " CONTINUE; \
 	done ; \
 	[ $$CONTINUE = "y" ] || [ $$CONTINUE = "Y" ] || (echo "Aborting."; exit 1;)
 	git add Cargo.toml Cargo.lock bb-imager-gui/assets/packages/linux/flatpak/org.beagleboard.imagingutility.metainfo.xml docs/antora.yml \
